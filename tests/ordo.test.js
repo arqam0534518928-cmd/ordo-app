@@ -29,14 +29,23 @@ test('mock authentication, forms, tab visibility, account switch and logout',asy
  const source=readFileSync(new URL('../main.js',import.meta.url),'utf8')
  const el=()=>({close(){},showModal(){},addEventListener(){},append(){},innerHTML:''})
  const app=el(),modal=el(),body=el()
- const document={body,querySelector:s=>s==='#app'?app:s==='#modal'?modal:s==='#notice'?el():null,addEventListener(){}}
+ body.classList={toggle(){}};const document={documentElement:{},body,querySelector:s=>s==='#app'?app:s==='#modal'?modal:s==='#notice'?el():null,addEventListener(){}}
  const calls=[]
  const sb={auth:{onAuthStateChange(){},signInWithPassword:v=>{calls.push(v);return {data:{}}},signInWithOAuth:v=>{calls.push(v);return {data:{}}}}}
- const deps={sb,document,window:{addEventListener(){},scrollTo(){}},location:{origin:'https://example.org',hash:'',search:''},sections,tables,unwrap,e:escapeHTML,today,FormData:class{constructor(f){return Object.entries(f.values)}},record:async()=>null,repository:(_,uid)=>({list:async t=>t==='tasks'?[{id:'x',title:uid+'<img>',status:'pending',created_at:today()}]:[],points:async()=>10})}
+ const deps={sb,document,window:{addEventListener(){},scrollTo(){}},location:{origin:'https://example.org',hash:'',search:''},sections,tables,unwrap,e:escapeHTML,today,FormData:class{constructor(f){return Object.entries(f.values)}},record:async()=>null,repository:(_,uid)=>({list:async t=>t==='tasks'&&uid!=='empty'?[{id:'x',category:'personal',title:uid+'<img>',status:'pending',created_at:today()}]:[],points:async()=>10})}
  const api=Function(...Object.keys(deps),source.slice(source.indexOf('const app=')).replace(/^const icons=.*$/m,'const icons=()=>{}')+'\nreturn {account,click,submit,editor}')( ...Object.values(deps))
  await api.account(null);assert.match(app.innerHTML,/login/)
  await api.submit({id:'login',values:{email:'a@b.c'}});await api.click('google')
  assert.equal(calls[1].provider,'google')
+ await api.account({id:'empty'})
+ assert.match(app.innerHTML,/Weekly progress/)
+ assert.match(app.innerHTML,/0 \/ 0/)
+ assert.doesNotMatch(app.innerHTML,/class="task /)
+ await api.click('go:calendar');assert.match(app.innerHTML,/class="split calendar"/)
+ await api.click('month:1');assert.ok(app.innerHTML.includes('date:'))
+ await api.account({id:'empty',user_metadata:{ordoLang:'ar'}})
+ assert.match(app.innerHTML,/التقدم الأسبوعي/)
+ await api.click('settings');assert.match(modal.innerHTML,/الإعدادات/)
  await api.account({id:'alice'});assert.match(app.innerHTML,/alice&lt;img&gt;/)
  for(const [key,[,,group]] of Object.entries(sections)){
   await api.click('go:'+key)
@@ -49,3 +58,4 @@ test('mock authentication, forms, tab visibility, account switch and logout',asy
  assert.doesNotMatch(app.innerHTML,/alice|go:habits/);assert.match(app.innerHTML,/bob/)
  await api.account(null);assert.doesNotMatch(app.innerHTML,/bob/)
 })
+

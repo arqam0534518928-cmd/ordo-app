@@ -15,7 +15,7 @@ export const sections={
   habit_logs:['سجل عادة',['habit_id','العادة','@habits'],date(),['completed_count','عدد المرات','positive',false,1],notes]
  }],
  workouts:['التمارين','dumbbell',{
-  workouts:['تدريب',title,date('workout_date'),['workout_type','النوع','text',false,'Gym'],['duration_minutes','الدقائق','int',true],['calories_burned','السعرات','int',true],notes],
+  workouts:['تدريب',title,date('workout_date'),['start_time','الوقت','time',true],['workout_type','النوع','text',false,'Gym'],['duration_minutes','الدقائق','int',true],['calories_burned','السعرات','int',true],notes],
   workout_exercises:['تمرين',['workout_id','التدريب','@workouts'],['exercise_name','اسم التمرين'],['sets','المجموعات','positive',true],['reps','التكرارات','positive',true],['weight_kg','الوزن (كغم)','decimal',true],notes],
   weight_logs:['قياس الوزن',['weight_kg','الوزن (كغم)','money'],date(),notes]
  }],
