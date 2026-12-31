@@ -1,0 +1,28 @@
+.workout-time {
+  display:flex; align-items:center; gap:6px; padding:6px 9px; margin-block:-4px;
+  color:#e1e1e5; font-size:13px; font-weight:510; font-variant-numeric:tabular-nums;
+  border:var(--stroke); border-radius:10px; background:#ffffff06;
+  transition:color .2s,border-color .2s,background-color .2s;
+}
+.workout-time svg:first-child { color:var(--color-orange); }
+.workout-time:hover { color:#ff9b42; border-color:#ff7a0066; background:#ff7a0014; }
+dialog.time-picker { width:min(355px,92vw); }
+.time-picker form { padding:clamp(18px,5vw,25px); }
+.time-picker h2 { font-size:20px; }
+.time-fields { display:grid; grid-template-columns:1fr auto 1fr .8fr; align-items:center; gap:8px; }
+.time-fields > span { font-size:30px; color:#9b9ba1; }
+.time-field { display:grid; justify-items:center; min-width:0; gap:3px; }
+.time-field input:not([type=checkbox]) {
+  margin:0; min-width:0; padding:9px 0; text-align:center; font-size:32px;
+  font-weight:610; font-variant-numeric:tabular-nums; letter-spacing:-.04em;
+}
+.time-field input:user-invalid { border-color:#ff7938; }
+.time-fields button {
+  display:grid; place-items:center; color:#bdbdc4; border-radius:10px;
+  height:36px; width:100%; transition:color .2s,background-color .2s;
+}
+.time-fields button:hover { color:#ff9839; background:#ffffff08; }
+.time-period { display:grid; gap:5px; margin-left:4px; }
+.time-period button { font-size:13px; font-weight:600; border:1px solid transparent; }
+.time-period button[aria-pressed=true] { color:#ff922a; border-color:#ff7a0059; background:#ff7a001a; }
+@media (max-width:370px) { .workout-time { font-size:12px; gap:4px; padding-inline:6px; } }

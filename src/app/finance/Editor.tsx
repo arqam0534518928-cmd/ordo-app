@@ -1,0 +1,63 @@
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { X } from "lucide-react";
+import { calendarDate, cents, inputDate, money, type Goal, type Kind, type Transaction } from "./ledger";
+
+export type EditorMode = "Add transaction" | "Add goal" | "Monthly budget" | Goal;
+type Props = {
+  mode:EditorMode; date:Date; budget:number; remaining:number; close:()=>void;
+  setBudget:(value:number)=>void; addGoal:(goal:Goal)=>void;
+  record:(date:Date,transaction:Transaction)=>void;
+};
+
+export function Editor({mode,date,budget,remaining,close,setBudget,addGoal,record}:Props) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [kind,setKind]=useState<Kind>("Expense");
+  const goal=typeof mode==="object"?mode:null;
+  const title=goal ? "Deposit to "+goal.name : String(mode);
+  const monthly=mode==="Monthly budget";
+  useLayoutEffect(()=>{
+    const el=dialog.current!;
+    el.showModal();
+    return ()=>el.close();
+  },[]);
+  function submit(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields=new FormData(event.currentTarget);
+    const amount=cents(Number(fields.get("amount")));
+    const name=String(fields.get("name")??"").trim();
+    if(monthly) setBudget(amount);
+    else if(mode==="Add goal") addGoal({id:crypto.randomUUID(),name,target:amount});
+    else record(goal?date:calendarDate(String(fields.get("date"))),{
+      id:crypto.randomUUID(),amount,kind:goal?"Savings":kind,category:goal?.name??name,goal:goal?.id,
+    });
+    close();
+  }
+  return <dialog ref={dialog} className="f-dialog" aria-labelledby="f-title" onCancel={close}
+    onClick={e=>{if(e.target===dialog.current)close();}}>
+    <div>
+      <div className="f-row"><h2 id="f-title">{title}</h2>
+        <button aria-label="Close" className="f-icon" onClick={close}><X size={18}/></button></div>
+      <form onSubmit={submit}>
+          {mode==="Add transaction" && <div className="f-switch">
+            {(["Expense","Income","Savings"] as const).map(k=><button type="button" key={k} aria-pressed={kind===k}
+              onClick={()=>setKind(k)}>{k}</button>)}
+          </div>}
+          {mode==="Add goal" && <label>Goal name<input name="name" placeholder="Travel fund" required maxLength={44} pattern=".*\S.*"/></label>}
+          <label>{monthly?"Monthly spending limit":mode==="Add goal"?"Target":"Amount"} ($)
+            <input type="number" name="amount" inputMode="decimal" required step=".01" min={monthly?0:.01}
+              max={goal?remaining/100:999999999.99} defaultValue={monthly?budget/100:undefined} placeholder="0.00"/>
+          </label>
+          {goal && <p>{money(remaining)} left to save. This deposit moves money from your balance to this goal.</p>}
+          {mode==="Add transaction" && <>
+            <label>Category<input name="name" required list="f-categories" maxLength={44} pattern=".*\S.*"
+              placeholder={kind==="Expense"?"Groceries":kind==="Income"?"Salary":"Savings account"}/></label>
+            <datalist id="f-categories">
+              {["Groceries","Transport","Dining","Utilities","Shopping","Salary","Freelance","Savings account"].map(n=><option key={n}>{n}</option>)}
+            </datalist>
+            <label>Date<input name="date" type="date" required max={inputDate(date)} defaultValue={inputDate(date)}/></label>
+          </>}
+        <button className="f-primary">{goal?"Deposit":monthly?"Save budget":title}</button>
+      </form>
+    </div>
+  </dialog>;
+}
