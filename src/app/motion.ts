@@ -116,6 +116,7 @@ export function usePageMotion(root: RefObject<HTMLElement | null>, paused: boole
       }});
       if (view === "Week") {
         tl.from(".week-heading > *", {stagger:.09}, 0)
+          .from(".mode-switch",{},.09)
           .from(".week-summary", {}, .16)
           .from(".day-slot", {stagger:.1}, .29)
           .from(".week-panel", {stagger:.16}, .71)

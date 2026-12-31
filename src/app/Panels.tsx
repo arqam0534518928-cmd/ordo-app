@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Trash2, X } from "lucide-react";
 import gsap from "gsap";
-import { areas, parseTask, type Day, type Preferences, type Task } from "./model";
+import { areas, defaultDuration, parseTask, type Day, type Preferences, type Task } from "./model";
 import { ModulePicker } from "./Modules";
 import "./panels.css";
 
@@ -55,12 +55,21 @@ export default function Panels({panel,slot,date,day,prefs,task,change,configure,
         const data = new FormData(e.currentTarget);
         const title = String(data.get("title") ?? "").trim();
         if ((isEdit || adding) && !title) return;
-        const next = {...task, title, area:data.get("area") as Task["area"], time:String(data.get("time"))};
+        const next = {...task, title, area:data.get("area") as Task["area"], time:String(data.get("time")),
+          durationMinutes:Number(data.get("durationMinutes"))};
         onSave(adding ? parseTask(title, next) : next);
         onClose();
       }}>
         {(isEdit || adding) && <label>Task<input name="title" dir="auto" required pattern=".*\S.*" maxLength={100} defaultValue={task.title}/></label>}
-        <label>Time<input name="time" type="time" required={isEdit} defaultValue={task.time}/></label>
+        <div className="paired-fields">
+          <label>Time<input name="time" type="time" defaultValue={task.time}/></label>
+          <label>Duration (min)<input name="durationMinutes" type="number" inputMode="numeric" min={1} max={1440}
+            required defaultValue={task.durationMinutes ?? defaultDuration}/></label>
+        </div>
+        <button className="any-time" type="button" onClick={e=>{
+          const time=e.currentTarget.form!.elements.namedItem("time") as HTMLInputElement;
+          time.value="";
+        }}>Clear time · Any time</button>
         <label>Category<select name="area" defaultValue={task.area}>{areas.map(a=><option key={a}>{a}</option>)}</select></label>
         {!isEdit && <p className="text-sm text-zinc-400">You can also type “Evening run at 6 pm #Body” {adding ? "as the task name" : "in the quick entry bar"}.</p>}
         <div className="flex gap-3">

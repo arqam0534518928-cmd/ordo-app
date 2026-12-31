@@ -60,16 +60,22 @@ export function usePlanner() {
     };
   }, []);
 
-  function loadWeek(next: Date) {
+  function loadWeek(next: Date, month=false) {
     const missing: Record<string, Day> = {};
-    for (const d of weekDates(next)) {
+    const dates=weekDates(next);
+    if(month){
+      const year=next.getFullYear(), m=next.getMonth();
+      const length=new Date(year,m+1,0).getDate();
+      for(let i=1;i<=length;i++) dates.push(new Date(year,m,i,12));
+    }
+    for (const d of dates) {
       const key = dateKey(d);
-      if (!days[key]) missing[key] = loadDay(key, false);
+      if (!days[key] && !missing[key]) missing[key] = loadDay(key, false);
     }
     if (Object.keys(missing).length) setDays(previous => ({ ...missing, ...previous }));
   }
-  function selectDate(next:Date){
-    loadWeek(next);
+  function selectDate(next:Date, month=false){
+    loadWeek(next,month);
     setSelected(next);
   }
   function browse(next:Date){

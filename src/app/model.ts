@@ -1,6 +1,7 @@
 export const areas = ["Body", "Mind", "Work", "Finance"] as const;
 export type Area = typeof areas[number];
-export type Task = { id?: string; title: string; time: string; area: Area; done: boolean; workout?: boolean };
+export type Task = { id?: string; title: string; time: string; durationMinutes?: number; area: Area; done: boolean; workout?: boolean };
+export const defaultDuration = 30;
 export type Module = "Water" | "Workout" | "Notes" | "Budget" | "Sleep" | "Nutrition";
 export type Day = {
   tasks: Task[]; water: number[]; note: string; spent: number; personalTasks?: boolean;
@@ -86,10 +87,11 @@ export function progress(tasks: Task[]) {
   return tasks.length ? tasks.filter(t => t.done).length / tasks.length * 100 : 0;
 }
 export function clock(time: string) {
+  if (!time) return "Any time";
   const [h, m] = time.split(":");
   return (+h % 12 || 12) + ":" + m + (+h >= 12 ? " PM" : " AM");
 }
-export function parseTask(raw: string, selected: { area: Area; time: string }) {
+export function parseTask(raw: string, selected: Pick<Task,"area"|"time"|"durationMinutes">) {
   let title = raw.trim();
   let {area, time} = selected;
   const tag = title.match(/#(body|work|mind|finance)\b/i);
@@ -107,5 +109,5 @@ export function parseTask(raw: string, selected: { area: Area; time: string }) {
       title = title.replace(match[0], "").trim();
     }
   }
-  return { title: title || raw.trim(), area, time: time || new Date().toTimeString().slice(0,5), done: false };
+  return { title: title || raw.trim(), area, time, durationMinutes:selected.durationMinutes ?? defaultDuration, done: false };
 }

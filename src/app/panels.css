@@ -15,6 +15,8 @@
 .ordo-panel .panel-day { color:var(--tone-soft,#ff9737); font-size:13px; margin-bottom:4px; }
 .paired-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 12px; }
 .paired-fields label { min-width:0; }
+.paired-fields input[type=time] { min-width:0; }
+.ordo-panel .any-time {justify-self:start;margin-top:-10px;color:var(--color-orange);font-size:13px}
 @media (max-width:380px), (max-height:640px) {
   .ordo-panel > div { padding:18px; }
   .ordo-panel > div > div:first-child { margin-bottom:15px; }

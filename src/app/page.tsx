@@ -64,6 +64,7 @@ export default function Home() {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [slot, setSlot] = useState(0);
   const [editingId, setEditingId] = useState<string>();
+  const [draftTime,setDraftTime]=useState("");
   const [options, setOptions] = useState(blank);
   const flight = useRef<TaskFlight | null>(null);
   const paused = reduced || prefs.paused;
@@ -148,12 +149,13 @@ export default function Home() {
   }
   function run(command:Command){
     setPanel(null);
-    if(command==="Add task"){setPanel("Add task");return;}
+    if(command==="Add task"){addTask();return;}
     if(command==="Add expense"){visit("Finance");setQuick("Finance");return;}
     if(command==="Log workout"){visit("Body","workouts");setQuick("Body");return;}
     visit(command);
   }
   function editTask(i: number) { setEditingId(activeTasks[i].id); setPanel("Edit task"); }
+  function addTask(time=""){setDraftTime(time);setPanel("Add task");}
   function widget(i:number) {
     return <Slot module={prefs.slots[i]} day={day} change={change} prefs={prefs}
       health={health} sleepDetails={()=>visit("Body","sleep")}
@@ -243,12 +245,13 @@ export default function Home() {
           setHealthTab("overview");history.replaceState(history.state,"",location.pathname+"#body");
         }}/>}
       {week && <Week date={date} selected={selected} days={days} selectDate={selectDate} paused={paused}
-        addTask={()=>setPanel("Add task")} editTask={editTask} onChange={tasks=>changeDay(selected,{tasks})}/>}
+        addTask={addTask} editTask={editTask} onChange={(tasks,target=selected)=>changeDay(target,{tasks})}
+        editSlot={(target,id)=>{selectDate(target);setEditingId(id);setPanel("Edit task");}}/>}
       {memoryOnly && <p role="status" className="storage-warning">Storage is unavailable. Changes are temporary.</p>}
       {sampleError && <p role="alert" className="storage-warning">Could not remove examples. Check local storage.</p>}
       {panel && (panel !== "Edit task" || index >= 0) && <Panels panel={panel} date={taskDate} day={day} prefs={prefs} change={change} configure={configure}
         paused={paused} slot={slot}
-        task={panel === "Edit task" ? activeTasks[index] ?? blank : panel === "Add task" ? blank : options}
+        task={panel === "Edit task" ? activeTasks[index] ?? blank : panel === "Add task" ? {...blank,time:draftTime} : options}
         onSave={task=>{
           if (panel === "Add task") changeDay(taskDate,{tasks:[...activeTasks,task]});
           else if (panel === "Edit task") changeDay(taskDate,{tasks:activeTasks.map((t,i)=>index===i?task:t)});
