@@ -19,7 +19,7 @@
 .h-device:hover .h-icon,.h-group:hover,.h-stage-list>div:hover,.pro-zone-line:hover {color:var(--accent);transform:translateX(3px)}
 .h-vitals .card:hover strong {color:#ffad61;transform:translateY(-3px)}
 .still .health-view :is(.h-device .h-icon,.h-ident,.h-analyze svg,.pro-figure,.h-vitals strong,.h-group,.h-stage-list>div,.pro-zone-line) {transform:none}
-.h-sleep-more {display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
+.h-sleep-more {display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr))}
 .h-trend,.h-debt,.h-coach {padding:clamp(18px,1.6vw,30px)}
 .h-debt-values {display:grid;grid-template-columns:1fr 1fr;margin-top:17px}
 .h-debt-values>div+div {border-left:var(--stroke);padding-left:20px}
@@ -29,7 +29,31 @@
 .h-coach h2 {margin:11px 0 5px}
 .health-view .h-coach p {color:#dbcbc1;line-height:1.55}
 .h-trend {display:flex;flex-direction:column}
-.h-trend>p {margin-top:25px}
+.trend-title {flex-wrap:wrap}
+.trend-title div,.trend-title span {display:flex;align-items:center;gap:17px;font-size:13px;color:#cdcad0}
+.trend-title span {gap:7px}
+.trend-title span:before {content:"";width:19px;border-top:3px solid #ff891d}
+.trend-title span+span:before {border-top:2px dashed #e1d9ce}
+.trend-plot {position:relative;margin:32px 35px 37px;height:clamp(200px,25svh,305px);font-variant-numeric:tabular-nums}
+.trend-rule {position:absolute;inset-inline:0;height:1px;background:#ffffff14}
+.trend-rule span {position:absolute;right:calc(100% + 9px);transform:translateY(-50%);font-size:12px;color:#acaab2}
+.trend-rule span+span {left:calc(100% + 9px);right:auto}
+.trend-curves {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.trend-plot button {--marker:50%;position:absolute;top:0;height:100%;width:16.667%;transform:translateX(calc(0px - var(--marker)));border-radius:8px}
+.trend-plot button:first-of-type {width:calc(8.333% + 16px);--marker:16px}
+.trend-plot button:last-of-type {width:calc(8.333% + 16px);--marker:calc(100% - 16px)}
+.trend-plot button>span {position:absolute;top:calc(100% + 13px);left:var(--marker);transform:translateX(-50%);font-size:12px;color:#c1bec6}
+.trend-plot button[data-selected=true]>span {color:#ffa855}
+.trend-plot button[data-selected=true]:before {content:"";position:absolute;inset:0 auto 0 var(--marker);border-left:1px dashed #ffae6e99}
+.trend-point {position:absolute;left:var(--marker);translate:-50% -50%;width:9px;height:9px;border-radius:50%;background:#ff891d;border:2px solid #181719}
+.trend-point[data-series="1"] {width:7px;height:7px;background:#e1d9ce;border-width:1px}
+.trend-plot button[data-selected=true] i {scale:1.4;box-shadow:0 0 0 4px #ffffff19}
+.trend-tip {position:absolute;pointer-events:none;z-index:2;transform:translateX(-50%);width:166px;padding:11px 13px;
+  background:#121215f7;box-shadow:0 10px 30px #0006;border:1px solid #ff922d55;border-radius:14px;font-size:12px}
+.trend-tip>b {display:block;margin-bottom:5px;color:#ffac62}
+.trend-tip span {display:flex;justify-content:space-between;color:#c9c5c4;line-height:1.65}
+.trend-tip span b {font-weight:580;color:white}
+.trend-empty {position:absolute;inset:0;display:grid;place-items:center;color:#c3c2c9;text-align:center;font-size:14px}
 .pro-chart {display:flex;flex-direction:column;flex:1;min-width:0;font-variant-numeric:tabular-nums}
 .pro-legend {display:flex;align-items:center;gap:18px;margin:17px 0 25px;flex-wrap:wrap;font-size:13px}
 .pro-legend button {display:flex;align-items:center;gap:5px;font-weight:490;transition:opacity .2s}
@@ -115,7 +139,11 @@ dialog.pro-drawer {
 @media(max-width:755px){
   .h-recent {width:34%;right:2%;top:30%}
   .h-recent span {font-size:10px}
-  .h-trend .pro-plot {margin-inline:22px}
+  .h-sleep-more {grid-template-columns:minmax(0,1fr)}
+  .trend-plot {margin-inline:25px}
+  .trend-rule span,.trend-plot button>span {font-size:10px}
+  .trend-rule span {right:calc(100% + 6px)}
+  .trend-rule span+span {left:calc(100% + 6px)}
   .pro-bottom {grid-template-columns:minmax(0,1fr)}
   dialog.pro-drawer {width:100vw;border-radius:0}
   .pro-stats {grid-template-columns:repeat(3,minmax(0,1fr));row-gap:18px}

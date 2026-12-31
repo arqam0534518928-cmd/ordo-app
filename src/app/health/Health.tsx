@@ -1,7 +1,10 @@
 import { useEffect,useLayoutEffect,useRef,useState } from "react";
 import { CalendarDays, Dumbbell, LayoutGrid, Moon, RefreshCw } from "lucide-react";
 import gsap from "gsap";
-import { read, preferenceKey, type Preferences } from "../model";
+import { read, preferenceKey, dateKey, type Preferences } from "../model";
+import BodyCard from "../BodyCard";
+import { DayNavigation, dayName } from "../DayNavigation";
+import type { useHealth } from "./useHealth";
 import { watchRecords, writeRecord } from "../sync/storage";
 import { SampleBadge } from "../Samples";
 import { revealYear } from "../motion";
@@ -21,7 +24,8 @@ const tabs=[
 const workoutKey="ordo:training:v1";
 const dateLabel=new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric"});
 type Dialog=Provider|"fitdays"|"log";
-type Props={date:Date;paused:boolean;tab:string;go:(tab:string)=>void;closeSetup:()=>void;onReading:()=>void;
+type Props={date:Date;today:Date;browse:(date:Date)=>void;health:ReturnType<typeof useHealth>;
+  paused:boolean;tab:string;go:(tab:string)=>void;closeSetup:()=>void;
   cleared:boolean;quick:boolean;consumed:()=>void};
 
 function useMotion(paused:boolean,active:string) {
@@ -44,12 +48,11 @@ function useMotion(paused:boolean,active:string) {
   return root;
 }
 
-export default function Health({date,paused,tab,go,closeSetup,onReading,cleared,quick,consumed}:Props){
+export default function Health({date,today,browse,health,paused,tab,go,closeSetup,cleared,quick,consumed}:Props){
   const active=tab==="settings"?"overview":tab;
   const root=useMotion(paused,active);
-  const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
-  const [revision,setRevision]=useState(0);
-  const [busy,setBusy]=useState(true);
+  const {snapshot,revision,busy,failed}=health;
+  const [readingVersion,setReadingVersion]=useState(0);
   const [loadingOlder,setLoadingOlder]=useState(false);
   const [notice,setNotice]=useState("");
   const [dialog,setDialog]=useState<Dialog|null>(null);
@@ -70,7 +73,7 @@ export default function Health({date,paused,tab,go,closeSetup,onReading,cleared,
   const [temporary,setTemporary]=useState(false);
   const modal=tab==="settings"?"whoop":dialog;
   const close=()=>{setDialog(null);if(tab==="settings")closeSetup()};
-  const refresh=()=>{setNotice("");setRevision(i=>i+1)};
+  const refresh=()=>{setNotice("");health.refresh()};
   useEffect(()=>{if(quick){setDialog("log");consumed();}},[quick,consumed]);
   useEffect(()=>{
     const url=new URL(location.href);
@@ -84,16 +87,6 @@ export default function Health({date,paused,tab,go,closeSetup,onReading,cleared,
     history.replaceState(history.state,"",url);
   },[]);
   useEffect(()=>{
-    const controller=new AbortController();
-    setBusy(true);
-    fetch("/api/sync/health?since="+new Date(date).setHours(0,0,0,0),{cache:"no-store",signal:controller.signal})
-      .then(res=>{if(!res.ok)throw Error();return res.json()})
-      .then(data=>{if(!controller.signal.aborted)setSnapshot(data)})
-      .catch(()=>{if(!controller.signal.aborted)setNotice("Sync unavailable. Check your connection and retry.")})
-      .finally(()=>{if(!controller.signal.aborted)setBusy(false)});
-    return ()=>controller.abort();
-  },[date,revision]);
-  useEffect(()=>{
     const scale=snapshot?.scale;
     if(!scale || (reading?.measuredAt && Date.parse(reading.measuredAt)>=Date.parse(scale.measuredAt)))return;
     const height=read<Preferences>(preferenceKey)?.scaleHeight??reading?.heightCm;
@@ -102,8 +95,8 @@ export default function Health({date,paused,tab,go,closeSetup,onReading,cleared,
     if(!validReading(item))return;
     const previous=read<BodyReading[]>(readingsKey);
     persist(readingsKey,[item,...Array.isArray(previous)?previous:[]]);
-    setReading(item);onReading();
-  },[snapshot,reading,onReading]);
+    setReading(item);setReadingVersion(v=>v+1);
+  },[snapshot,reading]);
   function persist(key:string,records:unknown[]){
     try{writeRecord(key,records)}
     catch{setTemporary(true)}
@@ -120,14 +113,12 @@ export default function Health({date,paused,tab,go,closeSetup,onReading,cleared,
       const response=await fetch("/api/sync/health?page="+snapshot.nextPage,{cache:"no-store"});
       if(!response.ok)throw Error();
       const page:Pick<Snapshot,"sessions"|"nextPage">=await response.json();
-      const ids=new Set(snapshot.sessions.map(w=>w.id));
-      setSnapshot(prev=>prev!==snapshot?prev:{...prev,nextPage:page.nextPage,
-        sessions:[...prev.sessions,...page.sessions.filter(w=>!ids.has(w.id))]});
+      health.append(page);
     }catch{setNotice("Could not fetch older workouts. Retry or reconnect Wahoo.")}
     finally{setLoadingOlder(false)}
   }
   const devices=snapshot?.devices;
-  const demo=!!snapshot?.demo&&!cleared;
+  const demo=!!snapshot?.demo&&!cleared&&dateKey(date)===dateKey(today);
   const sessions=[...manual,...(snapshot?.sessions??[]).filter(s=>!cleared||s.source!=="Demo")].sort((a,b)=>Date.parse(b.start)-Date.parse(a.start));
   const days=lastWeek(date,sessions);
   const v=snapshot?.demo&&!demo?empty:snapshot?.vitals??empty;
@@ -136,7 +127,8 @@ export default function Health({date,paused,tab,go,closeSetup,onReading,cleared,
   const title=tabs.find(t=>t[0]===active)?.[1];
   return <div className="health-view" ref={root}>
     <header className="h-heading">
-      <div className="date flex items-center gap-2"><CalendarDays size={16}/><time>{dateLabel.format(date)}</time></div>
+      {active==="sleep"?<DayNavigation date={date} today={today} select={browse}/>:
+        <div className="date flex items-center gap-2"><CalendarDays size={16}/><time>{dateLabel.format(date)}</time></div>}
       <div className="h-row h-title">
         <h1>{active==="overview"?"Body":title}</h1>
         <div className="h-tools">
@@ -152,11 +144,17 @@ export default function Health({date,paused,tab,go,closeSetup,onReading,cleared,
         </button>)}</nav>
     </header>
     {notice&&<p className="h-status" role="status">{notice}</p>}
+    {failed&&<p className="h-status" role="alert">Sync unavailable. Check your connection and retry.</p>}
     {temporary&&<p className="h-status">Storage unavailable. These changes are temporary.</p>}
     {!!errors.length&&<p role="alert" className="h-status">{errors.join(" and ")} sync incomplete. Retry or reconnect in device settings.</p>}
-    {!demo&&active==="sleep"&&!v.wake&&!busy&&<p className="h-status">{devices?.whoop.connected?"Waiting for today’s WHOOP sleep data.":"Connect WHOOP in Overview to sync sleep and recovery."}</p>}
+    {!demo&&active==="sleep"&&!v.wake&&!busy&&!failed&&<p className="h-status">{devices?.whoop.connected?"No WHOOP sleep recorded for this date.":"Connect WHOOP in Overview to sync sleep and recovery."}</p>}
     <div className="h-content" key={active}>
-      {active==="overview"&&<Metrics v={v} reading={composition} sessions={sessions} go={go} scale={()=>setDialog("fitdays")} activity={days[6].load}/>}
+      {active==="overview"&&<div className="body-overview">
+        <Metrics v={v} reading={composition} sessions={sessions} go={go} scale={()=>setDialog("fitdays")} activity={days[6].load}/>
+        <div className="body-model" data-h-in>
+          <BodyCard key={dateKey(date)+":"+readingVersion} dayKey={dateKey(date)} cleared={cleared} onReading={setReading}/>
+        </div>
+      </div>}
       {active!=="sleep"&&<div className="h-split">
         <div data-h-in><TrainingChart days={days} open={active==="overview"?()=>go("workouts"):undefined}/></div>
         <div data-h-in>{active==="overview"?<Devices devices={devices} reading={reading} open={setDialog}/>:<Distribution days={days}/>}</div>
@@ -165,13 +163,13 @@ export default function Health({date,paused,tab,go,closeSetup,onReading,cleared,
         remove={id=>log(manual.filter(s=>s.id!==id))} older={snapshot?.nextPage?older:undefined} loading={loadingOlder||busy}/></div>}
       {active!=="sleep"&&<WorkoutYear date={date} sessions={sessions} whoop={!!devices?.whoop.connected}
         revision={revision} older={snapshot?.nextPage?older:undefined} loading={loadingOlder||busy}/>}
-      {active==="sleep"&&<Sleep v={v} date={date} demo={demo}/>}
+      {active==="sleep"&&<Sleep v={v} date={date} demo={demo} name={dayName(date,today)}/>}
     </div>
     <Details root={root} paused={paused}/>
     {modal&&<Modal title={modal==="log"?"Log workout":modal==="fitdays"?"Smart Scale · Fitdays":"Device settings"} close={close}>
       {modal==="log"?<LogForm save={s=>log([s,...manual])}/>:modal==="fitdays"?<ScaleForm reading={reading} save={item=>{
         const old=read<BodyReading[]>(readingsKey);
-        persist(readingsKey,[item,...Array.isArray(old)?old:[]]);setReading(item);onReading();close();
+        persist(readingsKey,[item,...Array.isArray(old)?old:[]]);setReading(item);setReadingVersion(v=>v+1);close();
       }}/>:<Setup initial={modal} devices={devices} refresh={refresh}/>}
     </Modal>}
   </div>;

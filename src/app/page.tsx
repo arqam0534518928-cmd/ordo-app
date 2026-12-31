@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { CalendarDays, Clock3, Plus } from "lucide-react";
+import { Clock3, Plus } from "lucide-react";
 import Commands, { menu, type Command } from "./Commands";
 import Settings from "./Settings";
 import { SampleBadge, Samples } from "./Samples";
 import { loadPlan, personalPlan, planKey, readHistory } from "./finance/ledger";
 import gsap from "gsap";
 import Volcano from "./Volcano";
-import BodyCard from "./BodyCard";
+import { DayNavigation, dayName, WeekStrip } from "./DayNavigation";
+import { useHealth } from "./health/useHealth";
 import Ring from "./Ring";
 import TaskList from "./TaskList";
 import Week from "./Week";
@@ -18,13 +19,13 @@ import { usePlanner } from "./usePlanner";
 import { useCardMotion, useDock, usePageMotion, type View } from "./motion";
 import Slot from "./Modules";
 import Panels, { type Panel } from "./Panels";
-import { clock, dateKey, parseTask, type Day, type Task } from "./model";
+import { clock, dateKey, parseTask, weekDates, type Day, type Task } from "./model";
+import "./dashboard.css";
 import "./polish.css";
 import { SyncIndicator } from "./sync/Cloud";
 import { writeRecord } from "./sync/storage";
 import UpdateCheck from "./UpdateCheck";
 
-const formatter = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
 const blank: Task = { title: "", time: "", area: "Work", done: false };
 
 function useEntrance(ready:boolean, paused:boolean) {
@@ -56,7 +57,7 @@ function useEntrance(ready:boolean, paused:boolean) {
 }
 
 export default function Home() {
-  const {date, selected, selectDate, days, changeDay, prefs, configure, memoryOnly} = usePlanner();
+  const {date,displayDate,browse,selected,selectDate,days,changeDay,prefs,configure,memoryOnly} = usePlanner();
   const [reduced, setReduced] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [slot, setSlot] = useState(0);
@@ -70,7 +71,8 @@ export default function Home() {
   const body = view === "Body";
   const finance = view === "Finance";
   const [healthTab,setHealthTab] = useState("overview");
-  const [readingVersion,setReadingVersion] = useState(0);
+  const healthDate=body && healthTab!=="sleep"?date:displayDate;
+  const health=useHealth(healthDate,body || (view==="Today" && prefs.slots.includes("Sleep")));
   const [quick,setQuick]=useState<"Finance"|"Body"|null>(null);
   const [commands,setCommands]=useState(false);
   const [sampleError,setSampleError]=useState(false);
@@ -86,7 +88,7 @@ export default function Home() {
   }, []);
   useEffect(() => { setPanel(null); }, [date]);
   function visit(next:View,tab="overview",restore=false) {
-    if(next==="Week") selectDate(date!);
+    if(next==="Week") selectDate(displayDate!);
     setQuick(null);
     if(!restore) {
       const hash=next==="Body" ? "#body"+(tab==="overview"?"":"/"+tab) : next==="Today" ? "" : "#"+next.toLowerCase();
@@ -112,19 +114,25 @@ export default function Home() {
     return ()=>window.removeEventListener("popstate",restore);
   },[ready]);
 
-  if (!date || !selected) return <main ref={root} className="app relative isolate"><Volcano paused={paused}/></main>;
-  const day = days[dateKey(date)];
+  if (!date || !selected || !displayDate || !healthDate) return <main ref={root} className="app relative isolate"><Volcano paused={paused}/></main>;
+  const day = days[dateKey(displayDate)];
+  const name=dayName(displayDate,date);
   const { tasks } = day;
-  const taskDate = week ? selected : date;
+  const taskDate = week ? selected : displayDate;
   const activeTasks = days[dateKey(taskDate)].tasks;
   const index = activeTasks.findIndex(task => task.id === editingId);
-  const change = (patch: Partial<Day>) => changeDay(date, patch);
+  const change = (patch: Partial<Day>) => changeDay(displayDate, patch);
   function clearSamples(){
     try {
       const records={...readHistory(),...days};
       const plan=personalPlan(loadPlan(date!,records),records);
       writeRecord(planKey,plan);
-      if(day.sampleWater)change({water:day.water.slice(day.sampleWater),sampleWater:0});
+      for(const [key,record] of Object.entries(days)){
+        if(record.sampleWater){
+          const [y,m,d]=key.split("-").map(Number);
+          changeDay(new Date(y,m-1,d),{water:record.water.slice(record.sampleWater),sampleWater:0});
+        }
+      }
       configure({samplesCleared:true});
       setSampleError(false);
     }catch{setSampleError(true);}
@@ -139,6 +147,7 @@ export default function Home() {
   function editTask(i: number) { setEditingId(activeTasks[i].id); setPanel("Edit task"); }
   function widget(i:number) {
     return <Slot module={prefs.slots[i]} day={day} change={change} prefs={prefs}
+      health={health} sleepDetails={()=>visit("Body","sleep")}
       paused={paused || view!=="Today"} customize={()=>{setSlot(i);setPanel("Choose module");}} navigate={setPanel}
       remove={()=>configure({slots:prefs.slots.map((value,j)=>j === i ? null : value)})}/>;
   }
@@ -164,8 +173,8 @@ export default function Home() {
       </nav>
       <div className="board" inert={view !== "Today"} aria-hidden={view !== "Today"}>
         <header>
-          <div className="date flex items-center gap-2"><CalendarDays size={16}/><time>{formatter.format(date)}</time>{view==="Today"&&<SampleBadge/>}</div>
-          <h1><span>Good</span> <span>evening</span></h1>
+          <DayNavigation date={displayDate} today={date} select={browse}/>
+          <h1>{name==="Today"?<><span>Good</span> <span>evening</span></>:<span>{name}</span>}</h1>
           <form className="entry flex items-center" onSubmit={e=>{
             e.preventDefault();
             const form = e.currentTarget;
@@ -192,26 +201,31 @@ export default function Home() {
           <div className="hero-item task-cell">
             <section className="card task-card">
               <div className="task-head flex items-center justify-between">
-                <h2>Today’s Tasks</h2>
+                <h2>{name==="Today"?"Today’s Tasks":"Tasks"}</h2>
                 <p aria-live="polite"><b>{tasks.filter(t=>t.done).length}</b> of {tasks.length} done</p>
               </div>
               <TaskList tasks={tasks} paused={paused || view!=="Today"} onChange={tasks=>change({tasks})} onEdit={editTask}
                 empty={<p className="flex h-full flex-col items-center justify-center text-zinc-400 text-sm gap-1 text-center"><span className="font-medium text-zinc-200">No tasks yet.</span> Type your day above to begin.</p>}/>
             </section>
           </div>
-          <div className="hero-item ring-cell"><Ring tasks={tasks} paused={paused || view!=="Today"} ready={ready}/></div>
-          <div className="hero-item module-cell"><BodyCard key={dateKey(date)+":"+readingVersion} dayKey={dateKey(date)} cleared={!!prefs.samplesCleared}/></div>
+          <div className="hero-item ring-cell"><Ring tasks={tasks} paused={paused || view!=="Today"} ready={ready} today={name==="Today"}/></div>
+          <div className="hero-item module-cell">
+            <WeekStrip week={weekDates(displayDate)} date={displayDate} today={date} select={browse}
+              days={days} open={()=>visit("Week")}/>
+            <div className="feature-slot">{widget(0)}</div>
+          </div>
         </div>
         <div className="lower-row">
           {[1,2,3,4].map(i=><div className="lower-item" key={i}>{widget(i)}</div>)}
         </div>
+        {view==="Today"&&<SampleBadge/>}
       </div>
       {view==="Settings" && <Settings key={dateKey(date)} date={date} prefs={prefs} configure={configure} commands={()=>setCommands(true)}/>}
       {finance && <Finance key={String(prefs.samplesCleared)} date={date} paused={paused} dailyBudget={prefs.budget} days={days} changeDay={changeDay}
         quick={quick==="Finance"} consumed={()=>setQuick(null)}/>}
-      {body && <Health date={date} paused={paused} tab={healthTab} go={tab=>visit("Body",tab)}
+      {body && <Health date={healthDate} today={date} browse={browse} health={health} paused={paused} tab={healthTab} go={tab=>visit("Body",tab)}
         cleared={!!prefs.samplesCleared} quick={quick==="Body"} consumed={()=>setQuick(null)}
-        onReading={()=>setReadingVersion(v=>v+1)} closeSetup={()=>{
+        closeSetup={()=>{
           setHealthTab("overview");history.replaceState(history.state,"",location.pathname+"#body");
         }}/>}
       {week && <Week date={date} selected={selected} days={days} selectDate={selectDate} paused={paused}

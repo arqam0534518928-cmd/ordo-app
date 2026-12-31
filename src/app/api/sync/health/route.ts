@@ -13,26 +13,41 @@ type RecordScore={
 function num(val:unknown, precision=0) {
   return val==null || val==="" || !Number.isFinite(Number(val)) ? null : +Number(val).toFixed(precision);
 }
-async function whoop(reader:Reader, since:number):Promise<Vitals> {
+async function whoop(reader:Reader, since:number, until:number, weekStart:number):Promise<Vitals> {
+  // WHOOP filters by sleep start. Include the night preceding the first wake date.
   const list=async(path:string)=>{
+    const records:RecordScore[]=[];
+    const start=path==="activity/workout"?since:path==="cycle"?since-36*3600000:weekStart-36*3600000;
+    const query=new URLSearchParams({limit:"25",
+      start:new Date(start).toISOString(),
+      end:new Date(Math.min(until,Date.now())).toISOString()});
+    if(start>=Date.now())return records;
     try {
-      const {records}=await reader.get<{records:RecordScore[]}>(path+"?limit=25");
-      return records;
-    } catch { reader.status.error=true; return []; }
+      for(let page=0;page<5;page++){
+        const result=await reader.get<{records:RecordScore[];next_token?:string}>(path+"?"+query);
+        records.push(...result.records);
+        if(!result.next_token)break;
+        query.set("nextToken",result.next_token);
+      }
+    } catch { reader.status.error=true; }
+    return records;
   };
   const [nights,scores,cycles,sessions]=await Promise.all(
     ["activity/sleep","recovery","cycle","activity/workout"].map(list));
-  const night=nights.find(n=>!n.nap && n.end && Date.parse(n.end)>=since);
-  const cycle=cycles.find(c=>night ? c.id===night.cycle_id : !c.end && Date.parse(c.start)>=since-86400000);
+  const inDay=(time:string)=>Date.parse(time)>=since && Date.parse(time)<until;
+  const night=nights.find(n=>!n.nap && n.end && inDay(n.end));
+  const cycle=cycles.find(c=>night ? c.id===night.cycle_id : !c.end && inDay(c.start));
   const recovery=scores.find(r=>night && r.sleep_id===night.id);
   const r=recovery?.score_state==="SCORED"?recovery.score:null;
   const sleep=night?.score_state==="SCORED"?night.score:null;
   const summary=sleep?.stage_summary;
-  const stages=["awake","light_sleep","rem_sleep","slow_wave_sleep"].map(key=>
-    Math.round(Number(summary?.["total_"+key+"_time_milli"])/60000));
-  const workout=sessions.find(w=>Date.parse(w.start)>=since && w.score_state==="SCORED");
+  const stageMinutes=["awake","light_sleep","rem_sleep","slow_wave_sleep"].map(key=>
+    Number(summary?.["total_"+key+"_time_milli"])/60000);
+  const stages=stageMinutes.map(Math.round);
+  const asleepMinutes=Math.round(stageMinutes.slice(1).reduce((a,b)=>a+b,0));
+  const workout=sessions.find(w=>inDay(w.start) && w.score_state==="SCORED");
   const trend=nights.flatMap(n=>{
-    if(n.nap||!n.end||Date.parse(n.end)<since-7*86400000)return [];
+    if(n.nap||!n.end||Date.parse(n.end)<weekStart||Date.parse(n.end)>=until)return [];
     const score=scores.find(s=>s.sleep_id===n.id && s.score_state==="SCORED")?.score;
     return score?[{wake:n.end,hrv:num(score.hrv_rmssd_milli),rhr:num(score.resting_heart_rate),recovery:num(score.recovery_score)}]:[];
   });
@@ -42,6 +57,7 @@ async function whoop(reader:Reader, since:number):Promise<Vitals> {
     rhr:num(r?.resting_heart_rate),respiration:num(sleep?.respiratory_rate,1),
     performance:num(sleep?.sleep_performance_percentage),
     stages:stages.every(Number.isFinite)?stages:null,
+    asleepMinutes:Number.isFinite(asleepMinutes)?asleepMinutes:null,
     strain:cycle?.score_state==="SCORED"?num(cycle.score?.strain,1):null,
     workout:num(workout?.score?.strain,1)};
 }
@@ -112,8 +128,13 @@ export async function GET(req:NextRequest) {
     catch{return new Response(null,{status:502});}
   }
   const now=new Date();
-  const start=Number(req.nextUrl.searchParams.get("since"));
-  const since=start<=+now && start>+now-26*3600000 ? start : new Date().setHours(0,0,0,0);
+  const params=req.nextUrl.searchParams;
+  const since=Number(params.get("since")??new Date().setHours(0,0,0,0));
+  const until=Number(params.get("until")??since+86400000);
+  const weekStart=Number(params.get("weekStart")??since-6*86400000);
+  if(![since,until,weekStart].every(t=>Number.isSafeInteger(t)&&Math.abs(t)<8e15)||
+    until-since<21*3600000||until-since>27*3600000||Math.abs(since-weekStart-6*86400000)>3*3600000)
+    return new Response(null,{status:400,headers:noStore});
   const demo=!a.status.connected && !b.status.connected && !scale.status.connected;
   const page=Number(req.nextUrl.searchParams.get("page")??1);
   if(!Number.isSafeInteger(page)||page<1)return new Response(null,{status:400});
@@ -123,10 +144,13 @@ export async function GET(req:NextRequest) {
     catch {return new Response(null,{status:502})}
   }
   let payload:Snapshot;
-  if(demo) payload={devices,demo,...preview(now)};
+  if(demo) {
+    const samples=preview(now);
+    payload={devices,demo,...samples,vitals:since<=+now && +now<until?samples.vitals:empty};
+  }
   else {
     const [vitals,history,reading]=await Promise.all([
-      a.status.connected ? whoop(a,since).catch(()=>{a.status.error=true;return empty}) : empty,
+      a.status.connected ? whoop(a,since,until,weekStart).catch(()=>{a.status.error=true;return empty}) : empty,
       b.status.connected ? wahoo(b,1).catch(()=>{b.status.error=true;return {sessions:[]}}) : {sessions:[]},
       scale.status.connected ? withings(scale).catch(()=>{scale.status.error=true;return null}) : null,
     ]);

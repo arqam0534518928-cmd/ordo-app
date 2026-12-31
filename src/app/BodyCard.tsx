@@ -10,7 +10,7 @@ import { watchRecords, writeRecord } from "./sync/storage";
 
 type Target = { name: string; muscles: Muscle[] };
 const standard: Target = {name:"Push Day", muscles:workouts["Push Day"]};
-export default function BodyCard({dayKey,cleared}: {dayKey:string;cleared:boolean}) {
+export default function BodyCard({dayKey,cleared,onReading}: {dayKey:string;cleared:boolean;onReading:(item:BodyReading)=>void}) {
   const zoom = useRef<HTMLDialogElement>(null);
   const [expanded,setExpanded]=useState(false);
   const storage = "ordo:targets:"+dayKey;
@@ -61,6 +61,7 @@ export default function BodyCard({dayKey,cleared}: {dayKey:string;cleared:boolea
   function save(snapshot:BodyReading) {
     const items=[snapshot,...readings];
     persist(readingsKey,items);
+    onReading(snapshot);
     setReadings(items); setEditor(null);setGoal(null);setInput(null);
   }
   function saveFat(useEstimate:boolean) {

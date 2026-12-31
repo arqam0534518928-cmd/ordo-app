@@ -6,18 +6,13 @@ function loadPreferences(): Preferences {
   const saved = read<Preferences>(preferenceKey);
   if (!saved || !Array.isArray(saved.slots)) return defaults;
   const slots = defaults.slots.map((_, i) => saved.slots[i] ?? null);
-  // Older layouts used slot zero before it became the muscle tracker.
-  if (slots[0]) {
-    const free = slots.indexOf(null, 1);
-    if (free > 0) slots[free] = slots[0];
-    slots[0] = null;
-  }
   return { ...defaults, ...saved, slots };
 }
 
 export function usePlanner() {
   const [date, setDate] = useState<Date | null>(null);
   const [selected, setSelected] = useState<Date | null>(null);
+  const [browsing,setBrowsing]=useState<Date|null>(null);
   const [days, setDays] = useState<Record<string, Day>>({});
   const [prefs, setPrefs] = useState(defaults);
   const [memoryOnly, setMemoryOnly] = useState(false);
@@ -41,9 +36,7 @@ export function usePlanner() {
         persist(preferenceKey, saved);
       }
       const records: Record<string, Day> = { [key]: day };
-      if (current) {
-        for (const d of weekDates(now)) records[dateKey(d)] ??= loadDay(dateKey(d), false);
-      }
+      for (const d of weekDates(now)) records[dateKey(d)] ??= loadDay(dateKey(d), false);
       current = key;
       setDays(previous => ({ ...records, ...previous }));
       setDate(now);
@@ -67,14 +60,21 @@ export function usePlanner() {
     };
   }, []);
 
-  function selectDate(next: Date) {
+  function loadWeek(next: Date) {
     const missing: Record<string, Day> = {};
     for (const d of weekDates(next)) {
       const key = dateKey(d);
       if (!days[key]) missing[key] = loadDay(key, false);
     }
     if (Object.keys(missing).length) setDays(previous => ({ ...missing, ...previous }));
+  }
+  function selectDate(next:Date){
+    loadWeek(next);
     setSelected(next);
+  }
+  function browse(next:Date){
+    loadWeek(next);
+    setBrowsing(date && dateKey(next)===dateKey(date)?null:next);
   }
 
   // Today, the weekly planner and the widgets all edit the same dated record.
@@ -97,5 +97,5 @@ export function usePlanner() {
     setPrefs(next);
     persist(preferenceKey, next);
   }
-  return { date, selected, selectDate, days, changeDay, prefs, configure, memoryOnly };
+  return { date, displayDate:browsing??date, browse, selected, selectDate, days, changeDay, prefs, configure, memoryOnly };
 }

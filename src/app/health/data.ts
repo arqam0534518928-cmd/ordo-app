@@ -21,7 +21,7 @@ export type Vital = number | null;
 export type Vitals = {
   wake:string|null; recovery:Vital; strain:Vital; workout:Vital; performance:Vital;
   hrv:Vital; rhr:Vital; respiration:Vital; stages:number[]|null;
-  debt?:Vital; consistency?:Vital; trend?:Trend[];
+  debt?:Vital; consistency?:Vital; trend?:Trend[]; asleepMinutes?:Vital;
 };
 export type Snapshot = {
   devices:Record<Integration,Device>; demo:boolean; vitals:Vitals; sessions:Session[]; nextPage?:number;
@@ -62,6 +62,7 @@ export function duration(minutes:number) {
   return minutes<60 ? minutes+"m" : Math.floor(minutes/60)+"h "+String(minutes%60).padStart(2,"0")+"m";
 }
 export function asleep(v:Vitals) {
+  if(v.asleepMinutes!=null)return duration(v.asleepMinutes);
   return v.stages ? duration(v.stages.slice(1).reduce((a,b)=>a+b,0)) : "—";
 }
 export const band = (n:Vital) => n===null?"Awaiting score":n>=67?"High recovery":n>=34?"Moderate recovery":"Low recovery";

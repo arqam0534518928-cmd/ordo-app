@@ -55,14 +55,14 @@ export function Metrics({v,reading,go,scale,activity,sessions}:{v:Vitals;reading
   </div>;
 }
 
-export function Sleep({v,demo,date}:{v:Vitals;demo:boolean;date:Date}){
+export function Sleep({v,demo,date,name}:{v:Vitals;demo:boolean;date:Date;name:string}){
   const score=v.recovery;
   const labels=["Awake","Light","REM","Deep Sleep"];
   const metrics:[LucideIcon,string,Vital,string][]=[
     [Activity,"HRV",v.hrv,"ms"],[HeartPulse,"Resting Heart Rate",v.rhr,"bpm"],[Wind,"Respiratory Rate",v.respiration,"breaths/min"],
   ];
   const total=v.stages?.reduce((a,b)=>a+b,0)??0;
-  const [plan,suggestion]=score===null?["Waiting for recovery","A scored WHOOP night unlocks today’s suggestion."]:score>=67?
+  const [plan,suggestion]=score===null?["Waiting for recovery","A scored WHOOP night unlocks a suggestion for this day."]:score>=67?
     ["Interval ride","If you feel ready, try short, strong efforts with easy spinning between them."]:score>=34?
     ["Steady aerobic run","Choose a comfortable running pace and keep the effort conversational."]:
     ["Recovery walk","Take a rest day or go for a gentle walk if that feels comfortable."];
@@ -78,7 +78,7 @@ export function Sleep({v,demo,date}:{v:Vitals;demo:boolean;date:Date}){
         </div>)}</div>
       </section></div>
       <div data-h-in><section className="card h-panel h-recommend">
-        <div className="h-row"><h2>Today’s recovery</h2><HeartPulse size={22}/></div>
+        <div className="h-row"><h2>{name}’s recovery</h2><HeartPulse size={22}/></div>
         <Gauge value={score}/><b>{band(score)}</b>
       </section></div>
     </div>
@@ -87,8 +87,7 @@ export function Sleep({v,demo,date}:{v:Vitals;demo:boolean;date:Date}){
         <strong>{val??"—"} <small>{unit}</small></strong>
       </section>
     </div>)}</div>
-    <div className="h-split">
-      <div data-h-in><RecoveryTrend date={date} trend={v.trend??[]}/></div>
+    <div data-h-in><RecoveryTrend key={date.toDateString()} date={date} trend={v.trend??[]}/></div>
       <div className="h-sleep-more">
         <div data-h-in><section className="card h-panel h-debt">
           <div className="h-row"><h2>Sleep debt &amp; consistency</h2><MoonStar size={20}/></div>
@@ -102,6 +101,5 @@ export function Sleep({v,demo,date}:{v:Vitals;demo:boolean;date:Date}){
           <h2>{plan}</h2><p>{suggestion}</p>
         </section></div>
       </div>
-    </div>
   </>;
 }

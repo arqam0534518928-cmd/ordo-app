@@ -39,8 +39,8 @@
 .h-label {font-weight:580;letter-spacing:-.032em;font-size:clamp(14px,1.14vw,19px);width:100%;text-align:left}
 .h-label svg:first-child,.h-row>svg,.h-chart h2 svg {color:var(--accent)}
 .h-label svg:last-child {margin-left:auto;color:#919197}
-.health-view strong {display:block;font-weight:620;letter-spacing:-.055em;font-size:clamp(34px,3.2vw,56px);line-height:1.12}
-.health-view strong small {font-size:.47em;font-weight:490;letter-spacing:-.02em}
+.health-view strong:where(:not(.body-model *)) {display:block;font-weight:620;letter-spacing:-.055em;font-size:clamp(34px,3.2vw,56px);line-height:1.12}
+.health-view strong:where(:not(.body-model *)) small {font-size:.47em;font-weight:490;letter-spacing:-.02em}
 .h-gauge {
   display:grid;place-items:center;position:relative;width:clamp(112px,17svh,178px);
   max-width:82%;aspect-ratio:1; margin:9px auto;

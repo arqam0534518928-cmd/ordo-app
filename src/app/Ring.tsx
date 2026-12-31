@@ -8,7 +8,7 @@ const arc = "M62.59 44.4 A123 123 0 0 1 217.41 44.4";
 
 // A single interpolant drives both the light and the counter on every frame.
 // Interruptions start from the currently displayed values, including during entry.
-export default function Ring({ tasks, paused, ready }: { tasks: Task[]; paused: boolean; ready:boolean }) {
+export default function Ring({ tasks, paused, ready, today }: { tasks: Task[]; paused: boolean; ready:boolean; today:boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const displayed = useRef([0,0,0,0,0]);
   const first = useRef(true);
@@ -173,7 +173,7 @@ export default function Ring({ tasks, paused, ready }: { tasks: Task[]; paused: 
       </svg>
       <div className="readout" role="progressbar" aria-valuenow={Math.round(total)} aria-label="Tasks completed">
         <div><span data-score="">0</span><sup>%</sup></div>
-        <p>of today done</p>
+        <p>{today?"of today done":"of tasks done"}</p>
       </div>
       </div>
       {areas.map((area,i) => {

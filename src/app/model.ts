@@ -17,7 +17,7 @@ export type Preferences = {
   calorieGoal: number; proteinGoal: number;
 };
 export const defaults: Preferences = {
-  paused: false, slots: [null, null, null, null, "Water"], waterGoal: 2500, budget: 100,
+  paused: false, slots: ["Sleep", null, null, null, "Water"], waterGoal: 2500, budget: 100,
   calorieGoal: 2000, proteinGoal: 120,
 };
 const examples: Task[] = [

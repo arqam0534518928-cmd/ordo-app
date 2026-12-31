@@ -37,15 +37,15 @@ function geometry({values}:Line){
   return {ys,path,axis:[high,high-2*step,high-4*step,low]};
 }
 
-function Traces({lines,labels,recovery}:{lines:Line[];labels:string[];recovery?:Vital[]}){
+function Traces({lines,labels}:{lines:Line[];labels:string[]}){
   const n=labels.length;
   const [position,setPosition]=useState<number|null>(null);
   const [off,toggle]=useState<number|null>(null);
   const plots=useMemo(()=>lines.map(geometry),[lines]);
-  const index=Math.min(n-1,position??(recovery?n-1:Math.floor(n*.5)));
+  const index=Math.min(n-1,position??Math.floor(n*.5));
   const pct=(i:number)=>100*i/Math.max(n-1,1)+"%";
   const text=lines.map(l=>l.name+" "+(l.values[index]??"—")+" "+l.unit).join(", ");
-  const ticks=Array.from({length:Math.min(n,recovery?7:5)},(_,i)=>Math.round(i*(n-1)/(Math.min(n,recovery?7:5)-1||1)));
+  const ticks=Array.from({length:Math.min(n,5)},(_,i)=>Math.round(i*(n-1)/(Math.min(n,5)-1||1)));
   function seek(e:React.PointerEvent<HTMLDivElement>){
     const box=e.currentTarget.getBoundingClientRect();
     setPosition(Math.max(0,Math.min(n-1,Math.round((e.clientX-box.left)/box.width*(n-1)))));
@@ -55,9 +55,9 @@ function Traces({lines,labels,recovery}:{lines:Line[];labels:string[];recovery?:
       {lines.map((l,i)=><button key={l.name} data-line={i} disabled={!plots[1-i]||!plots[i]}
         aria-pressed={off!==i} onClick={()=>toggle(off===i?null:i)}>
         <i/>{l.name} <b>{l.values[index]??"—"}</b> {l.unit}</button>)}
-      <span>{recovery?"Recovery "+(recovery[index]??"—")+"%":labels[index]}</span>
+      <span>{labels[index]}</span>
     </div>
-    <div className="pro-plot" role="slider" aria-label={recovery?"Day of week":"Workout minute"} tabIndex={0}
+    <div className="pro-plot" role="slider" aria-label="Workout minute" tabIndex={0}
       aria-valuenow={index+1} aria-valuemin={1} aria-valuemax={n} aria-valuetext={labels[index]+", "+text}
       onPointerDown={seek} onPointerMove={seek}
       onKeyDown={e=>{
@@ -72,7 +72,7 @@ function Traces({lines,labels,recovery}:{lines:Line[];labels:string[];recovery?:
           {plots.map((p,i)=>p&&off!==i&&<path key={i} d={p.path} data-line={i} stroke="currentColor" strokeWidth={i?1.8:2.6}
             vectorEffect="non-scaling-stroke" strokeLinecap="round" fill="none"/>)}
         </svg>
-        {plots.map((p,i)=>p&&off!==i&&p.ys.map((y,j)=>y!==null&&(recovery||p.ys[j-1]==null&&p.ys[j+1]==null)
+        {plots.map((p,i)=>p&&off!==i&&p.ys.map((y,j)=>y!==null&&p.ys[j-1]==null&&p.ys[j+1]==null
           ?<i key={i+"-"+j} data-line={i} style={{left:pct(j),top:y+"%"}}/>:null))}
       </ChartReveal>
       <div className="pro-cursor" style={{left:pct(index)}} aria-hidden>
@@ -90,16 +90,85 @@ export function TelemetryChart({minutes}:{minutes:Minute[]}){
   ]} labels={minutes.map((_,i)=>(i+1)+"m")}/>;
 }
 
+// Each run closes at its own baseline so a missing night never reads as zero.
+function trendPaths(values:Vital[]){
+  let line="",area="",run="",start=0;
+  values.forEach((y,i)=>{
+    if(y==null)return;
+    const x=i*100;
+    if(values[i-1]==null){
+      start=x;
+      run="M"+x+" "+y;
+    }else run+=" C"+(x-52)+" "+values[i-1]+" "+(x-48)+" "+y+" "+x+" "+y;
+    if(values[i+1]==null){
+      line+=run;
+      area+=run+" L"+x+" 100 L"+start+" 100 Z";
+    }
+  });
+  return {line,area};
+}
+
 export function RecoveryTrend({date,trend}:{date:Date;trend:Trend[]}){
+  const [selected,select]=useState<number|null>(null);
+  const ref=useRef<HTMLDivElement>(null);
   const days=Array.from({length:7},(_,i)=>offsetDate(date,i-6));
   const week=days.map(day=>trend.find(d=>dateKey(new Date(d.wake))===dateKey(day)));
+  const max=Math.max(100,Math.ceil(Math.max(...week.map(d=>d?.hrv??0))/20)*20);
+  const recovery=week.map(d=>d?.recovery==null?null:100-d.recovery);
+  const hrv=week.map(d=>d?.hrv==null?null:100-100*d.hrv/max);
+  const area=trendPaths(recovery);
+  const line=trendPaths(hrv);
+  const format=(value:Vital|undefined,unit:string)=>value==null?"—":value+unit;
+  const label=(i:number)=>days[i].toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+  const active=selected==null?null:week[selected];
+  useLayoutEffect(()=>{
+    const el=ref.current;
+    if(!el || el.closest(".still") || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const ctx=gsap.context(()=>{
+      gsap.timeline({defaults:{ease:"power3.out",clearProps:"transform,opacity"}})
+        .from(".trend-curves",{opacity:0,y:10,duration:.6})
+        .from(".trend-point",{opacity:0,scale:.4,stagger:.025,duration:.32},.1);
+    },el);
+    return ()=>ctx.revert();
+  },[area.line,line.line]);
   return <section className="card h-panel h-trend">
-    <h2>7-day recovery &amp; HRV</h2>
-    {week.some(Boolean)?<Traces lines={[
-      {name:"HRV",unit:"ms",values:week.map(d=>d?.hrv??null)},
-      {name:"Resting HR",unit:"bpm",values:week.map(d=>d?.rhr??null)},
-    ]} recovery={week.map(d=>d?.recovery??null)}
-      labels={days.map(day=>day.toLocaleDateString("en-US",{weekday:"short"}))}/>:
-      <p>Waiting for scored WHOOP nights this week.</p>}
+    <div className="h-row trend-title"><h2>7-day recovery &amp; HRV</h2>
+      <div><span>Recovery %</span><span>HRV (ms)</span></div>
+    </div>
+    <div className="trend-plot" ref={ref} onPointerLeave={e=>{if(e.pointerType==="mouse")select(null)}}
+      onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))select(null)}}
+      onKeyDown={e=>{
+        if(e.key==="Escape")select(null);
+        if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+          const next=(selected??0)+(e.key==="ArrowLeft"?-1:1);
+          ref.current?.querySelectorAll("button")[next]?.focus();
+        }
+      }}>
+      {[0,25,50,75,100].map(t=><div key={t} className="trend-rule" style={{top:t+"%"}} aria-hidden>
+        <span>{100-t}</span><span>{max*(100-t)/100}</span>
+      </div>)}
+      <svg className="trend-curves" aria-hidden viewBox="0 0 600 100" preserveAspectRatio="none">
+        <defs><linearGradient id="recovery-fill" x1="0" x2="0" y1="0" y2="100" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#ff861b" stopOpacity=".44"/><stop offset="1" stopColor="#ff7200" stopOpacity=".015"/>
+        </linearGradient></defs>
+        <path d={area.area} fill="url(#recovery-fill)"/>
+        <path d={area.line} fill="none" stroke="#ff891d" strokeWidth="3" vectorEffect="non-scaling-stroke"/>
+        <path d={line.line} fill="none" stroke="#e1d9ce" strokeWidth="1.7" strokeDasharray="5 4" vectorEffect="non-scaling-stroke"/>
+      </svg>
+      {!week.some(Boolean)&&<span className="trend-empty">No scored nights this week</span>}
+      {days.map((d,i)=><button key={i} style={{left:i*100/6+"%"}} data-selected={selected===i}
+        aria-label={label(i)+", Recovery "+format(week[i]?.recovery,"%")+", HRV "+format(week[i]?.hrv," ms")+", Resting HR "+format(week[i]?.rhr," bpm")}
+        onPointerEnter={()=>select(i)} onFocus={()=>select(i)} onClick={()=>select(i)}>
+        {[recovery[i],hrv[i]].map((v,k)=>v!=null&&<i key={k} className="trend-point" data-series={k} style={{top:v+"%"}}/>)}
+        <span>{d.toLocaleDateString("en-US",{weekday:"short"})}</span>
+      </button>)}
+      {selected!==null&&<div role="tooltip" className="trend-tip"
+        style={{left:"clamp(76px,"+selected*100/6+"%,100% - 76px)",top:(recovery[selected]??100)<50?"53%":"-8px"}}>
+        <b>{label(selected)}</b>
+        <span>Recovery <b>{format(active?.recovery,"%")}</b></span>
+        <span>HRV <b>{format(active?.hrv," ms")}</b></span>
+        <span>Resting HR <b>{format(active?.rhr," bpm")}</b></span>
+      </div>}
+    </div>
   </section>;
 }

@@ -1,6 +1,8 @@
 import { ArrowLeftRight, Check, Droplets, Dumbbell, Ellipsis, Flame, MoonStar, NotebookPen, Pencil, Plus, Undo2, Wallet, X } from "lucide-react";
 import Cup from "./Cup";
 import type { Day, Module, Preferences } from "./model";
+import type { useHealth } from "./health/useHealth";
+import { asleep } from "./health/data";
 import "./modules.css";
 
 const modules = [
@@ -32,8 +34,9 @@ export function ModulePicker({slot, prefs, configure, onClose}: PickerProps) {
       const previous = slots.indexOf(name);
       const selected = previous === slot;
       const Action = selected ? Check : previous < 0 ? Plus : ArrowLeftRight;
+      const source = previous===0?"main card":"slot "+previous;
       const description = selected ? "In this slot" : previous < 0 ? details
-        : slots[slot] ? `Swap with slot ${previous}` : `Move from slot ${previous}`;
+        : slots[slot] ? "Swap with "+source : "Move from "+source;
       return <button key={name} data-reveal className="module-choice" aria-pressed={selected} onClick={() => choose(name)}>
         <span className="module-symbol"><Icon size={19} strokeWidth={1.8}/></span>
         <span>{label}<small>{description}</small></span>
@@ -47,6 +50,7 @@ export function ModulePicker({slot, prefs, configure, onClose}: PickerProps) {
 }
 
 type Props = {
+  health:ReturnType<typeof useHealth>;sleepDetails:()=>void;
   module: Module | null; day: Day; prefs: Preferences;
   change: (patch: Partial<Day>) => void; paused: boolean;
   customize: () => void; remove: () => void;
@@ -71,14 +75,25 @@ function Meter({value, goal}: {value: number; goal: number}) {
   </span>;
 }
 
-function Sleep({sleepMinutes, recovery}: Pick<Day, "sleepMinutes" | "recovery">) {
-  const logged = sleepMinutes != null || recovery != null;
+function Sleep({day,health}:Pick<Props,"day"|"health">) {
+  const {snapshot,busy,failed}=health;
+  const linked=snapshot?.devices.whoop.connected;
+  const v=linked?snapshot.vitals:null;
+  const manual=linked===false && !failed;
+  const minutes=manual?day.sleepMinutes:null;
+  const recovery=manual?day.recovery:v?.recovery;
+  const logged = minutes != null || recovery != null;
   return <>
     <span className="sleep-stats">
-      <span><strong>{sleepMinutes == null ? "—" : <>{Math.floor(sleepMinutes / 60)}<small>h</small> {sleepMinutes % 60}<small>m</small></>}</strong>Asleep</span>
+      <span><strong>{v?asleep(v):minutes==null?"—":<>{Math.floor(minutes/60)}<small>h</small> {minutes%60}<small>m</small></>}</strong>Asleep</span>
       <span><strong>{recovery == null ? "—" : <>{recovery}<small>%</small></>}</strong>Recovery</span>
     </span>
-    <span className="sleep-action">{logged ? <><Pencil size={13}/>Edit sleep</> : <><Plus size={15}/>Log sleep</>}</span>
+    {v?.stages&&<span className="sleep-extra">
+      <span>Sleep performance <b>{v.performance==null?"—":v.performance+"%"}</b></span>
+      <Meter value={v.performance??0} goal={100}/>
+    </span>}
+    <span className="sleep-action">{manual?(logged ? <><Pencil size={13}/>Edit sleep</> : <><Plus size={15}/>Log sleep</>):
+      failed||snapshot?.devices.whoop.error?"Check sync":busy?"Syncing…":v?.wake?"WHOOP · Details":"WHOOP · No data"}</span>
   </>;
 }
 
@@ -101,13 +116,14 @@ function Budget({spent, limit}: {spent: number; limit: number}) {
   </>;
 }
 
-export default function Slot({module, day, change, prefs, customize, paused, navigate, remove}: Props) {
+export default function Slot({module, day, change, prefs, customize, paused, navigate, remove,health,sleepDetails}: Props) {
+  const automatic=module==="Sleep" && (health.snapshot?.devices.whoop.connected!==false || health.failed);
   const amount = day.water.reduce((sum, n) => sum+n, 0);
   function log(ml:number) { change({water:[...day.water, ml]}); }
   const item = modules.find(m => m.name === module);
   if (!item) return <button className="card empty" onClick={customize} aria-haspopup="dialog">
     <span className="plus"><Plus size={19} strokeWidth={1.75}/></span>
-    Empty Slot
+    Add Module
   </button>;
   if (module === "Water") return <section className="card widget widget-Water">
     <button className="customize" aria-label="Customize Water" aria-haspopup="dialog" onClick={customize}><Ellipsis size={19}/></button>
@@ -136,10 +152,10 @@ export default function Slot({module, day, change, prefs, customize, paused, nav
       value={day.note} onChange={e=>change({note:e.target.value})}/>}
     {module === "Workout" && <Workout day={day} change={change}/>}
     {(module === "Sleep" || module === "Nutrition" || module === "Budget") &&
-      <button className="module-edit" aria-haspopup="dialog" title={`Edit ${label}`}
-        onClick={() => navigate(module === "Budget" ? "Finance" : module)}>
-        <span className="sr-only">Edit {label}</span>
-        {module === "Sleep" && <Sleep sleepMinutes={day.sleepMinutes} recovery={day.recovery}/>}
+      <button className="module-edit" aria-haspopup={automatic?undefined:"dialog"} title={(automatic?"View ":"Edit ")+label}
+        onClick={() => automatic?sleepDetails():navigate(module === "Budget" ? "Finance" : module)}>
+        <span className="sr-only">{automatic?"View":"Edit"} {label}</span>
+        {module === "Sleep" && <Sleep day={day} health={health}/>}
         {module === "Nutrition" && <>
           <Nutrient label="Calories" value={day.calories ?? 0} goal={prefs.calorieGoal} unit="kcal"/>
           <Nutrient label="Protein" value={day.protein ?? 0} goal={prefs.proteinGoal} unit="g"/>
