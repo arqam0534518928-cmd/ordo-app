@@ -4,6 +4,7 @@ import { Suspense, memo, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { AdditiveBlending, MathUtils, TextureLoader } from "three";
 import { supportsWebGL } from "./webgl";
+import Nature from "./Nature";
 
 // Reconstruct the mountain as a cone on a depth grid. Projected texture coordinates
 // stay locked to each vertex as the camera shifts. The sky sits far behind the rim.
@@ -258,7 +259,7 @@ function Landscape() {
   </>;
 }
 
-function Volcano({ paused }: { paused: boolean }) {
+function Volcano({ paused, nature=false }: { paused: boolean; nature?: boolean }) {
   const [supported, setSupported] = useState(false);
   const [lost, setLost] = useState(false);
   useEffect(() => {
@@ -266,21 +267,22 @@ function Volcano({ paused }: { paused: boolean }) {
     // Keep the static poster usable on devices that cannot initialize WebGL.
     setSupported(supportsWebGL());
   }, [paused, supported]);
-  return <div className="volcano fixed inset-0 pointer-events-none" aria-hidden>
-    {supported &&
-      <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0, 6], fov: 50 }}
-        frameloop={paused ? "never" : "always"}
+  return <div className={(nature?"nature-scene":"volcano")+" fixed inset-0 pointer-events-none"} aria-hidden>
+    {supported && !paused &&
+      <Canvas dpr={nature?1:[1, 1.5]} camera={{ position: [0, 0, 6], fov: 50 }}
+        frameloop={lost ? "never" : "always"}
         gl={{ alpha: true, antialias: false, powerPreference: "high-performance" }}
         style={{ opacity: lost ? 0 : 1 }}
         onCreated={(state) => {
           const dom = state.gl.domElement;
+          setLost(false);
           dom.addEventListener("webglcontextlost", (event) => {
             event.preventDefault();
-            setLost(true);
+            if(dom.isConnected) setLost(true);
           });
           dom.addEventListener("webglcontextrestored", () => setLost(false));
         }}>
-        <Suspense fallback={null}><Landscape /></Suspense>
+        <Suspense fallback={null}>{nature?<Nature/>:<Landscape />}</Suspense>
       </Canvas>}
   </div>;
 }

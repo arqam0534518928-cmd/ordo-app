@@ -1,0 +1,69 @@
+.appearance { margin-bottom:var(--gap); }
+.theme-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.theme-option,.theme-fade,.nature-scene {
+  background-size:cover;
+  background-position:center;
+}
+.volcano-preview { background-image:url('/volcano.webp'); background-position:center 61%; }
+.nature-preview,.nature-scene { background-image:url('/river.webp'); background-color:#17473f; }
+.theme-option {
+  position:relative; isolation:isolate; display:flex; align-items:end; text-align:left;
+  border-radius:16px; min-height:clamp(130px,12vw,180px); padding:18px;
+  box-shadow:inset 0 0 0 1px #ffffff35;
+  transition:box-shadow .32s,transform .32s;
+}
+.theme-option::before {
+  content:""; position:absolute; inset:1px; border-radius:inherit; z-index:-1;
+  background:linear-gradient(transparent 23%,#01141226 48%,#040909db);
+}
+.theme-name { display:flex; align-items:center; gap:9px; font-weight:600; font-size:16px; text-shadow:0 1px 6px #0009; }
+.theme-name svg { flex:none; }
+.theme-check {
+  position:absolute; top:13px; right:13px; border-radius:50%; width:24px; height:24px;
+  border:1px solid #ffffff88; background:#080b0c55; display:grid; place-items:center;
+}
+.theme-option[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--accent),0 0 0 3px rgb(var(--accent-rgb,255 122 0) / .14); }
+.theme-option[aria-pressed=true] .theme-check { background:var(--accent); color:#071712; border-color:transparent; }
+.theme-option[aria-pressed=true]::before { inset:2px; border-radius:14px; }
+@media (hover:hover) { .app:not(.still) .theme-option:hover { transform:translateY(-2px); } }
+@media (max-width:600px) {
+  .theme-options {gap:10px}
+  .theme-option {padding:11px; min-height:135px}
+  .theme-name {font-size:13px; flex-direction:column; align-items:start; gap:6px; line-height:1.25}
+  .theme-check {width:21px;height:21px;right:9px;top:9px}
+}
+::view-transition-group(root) { animation-duration:.55s; animation-timing-function:ease-in-out; }
+.theme-fade { position:fixed; inset:0; pointer-events:none; z-index:-1; }
+.nature-scene { z-index:-1; }
+.nature-scene::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(135deg,#02151080,transparent 70%),linear-gradient(#071c223d,#03191015 50%,#06151759);
+}
+:root[data-theme=nature] {
+  --tone-deep:#23c59a; --tone-base:#5cebbb; --tone-soft:#82f5cf;
+  --tone-light:#a2ffe5; --tone-pale:#dcfff6; --accent-rgb:92 235 187;
+  --color-orange:var(--tone-base); --muted:#d2e5e1;
+  --stroke:1px solid #edfffa36; --glass:rgba(3,26,27,.64);
+  background-color:#0d342e;
+}
+[data-theme=nature] .app :is(.card,.rail,.entry,.empty,.week-summary,.week-day,.week-controls button,.day-step,.h-tabs,.h-switch,.h-sync,.f-navigate,dialog) {
+  background:linear-gradient(135deg,#ffffff15,transparent 68%),var(--glass);
+  border-color:#edfffa38;
+  box-shadow:inset 0 1px 0 #ffffff1c,0 10px 28px #00171424;
+  backdrop-filter:blur(28px) saturate(135%);
+}
+[data-theme=nature] .app dialog { background-color:#082821ea; }
+[data-theme=nature] .app .card:hover { border-color:#aaffdf73; }
+[data-theme=nature] .app .week-day[data-selected=true] {border-color:var(--tone-base);background-color:#0a503ec9}
+[data-theme=nature] [data-stage="1"] {background:#aee4ff}
+[data-theme=nature] .app .rail { background-color:#06262285; }
+[data-theme=nature] .app .entry:focus-within { border-color:var(--tone-base); }
+[data-theme=nature] .ring-face { background:radial-gradient(circle,#021e1cdb 10%,#052a27ba 60%,transparent 72%); }
+[data-theme=nature] .track {stroke:#84e2cf}
+[data-theme=nature] .ring-panel :is(.ring-label,.ring-label>span,.readout p),
+[data-theme=nature] .app :is(h1,.date,.session-note) {color:#fff;text-shadow:0 1px 6px #001917,0 2px 16px #031c1b80}
+[data-theme=nature] :is(.settings-view,.health-view,.finance-view) {--sub:#deede9; --muted:#d1e2df}
+[data-theme=nature] :is(.nav-item:not(:hover):not([data-active=true]),.hint,.time,.empty,.task-head p,.strip-days button) {color:#d4e9e6}
+[data-theme=nature] .task-flight {background:linear-gradient(115deg,#125c48,#0a2a25);color:white}
+[data-theme=nature] .h-badge {background:#104b41ba}
+[data-theme=nature] .settings-view input::placeholder {color:#c1d7d3b8}

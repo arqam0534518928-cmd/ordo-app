@@ -11,6 +11,7 @@ export type Day = {
   sleepMinutes?: number; recovery?: number; calories?: number; protein?: number;
 };
 export type Preferences = {
+  theme?: "volcano" | "nature";
   samplesCleared?: boolean;
   scaleHeight?: number;
   paused: boolean; slots: (Module | null)[]; waterGoal: number; budget: number;

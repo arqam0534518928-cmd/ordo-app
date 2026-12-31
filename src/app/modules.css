@@ -12,10 +12,10 @@
 }
 .module-symbol {
   display:grid; place-items:center; width:37px; height:37px; border-radius:11px;
-  color:var(--color-orange); background:#ff7a0014; border:1px solid #ff7a0021;
+  color:var(--color-orange); background:rgb(var(--accent-rgb,255 122 0) / 0.0784); border:1px solid rgb(var(--accent-rgb,255 122 0) / 0.1294);
 }
 .module-choice > svg { color:#a9a9ae; transition:color .2s; }
-.module-choice:is(:hover,:focus-visible,[aria-pressed=true]) { background-color:#ff7a000d; border-color:#ff7a0061; }
+.module-choice:is(:hover,:focus-visible,[aria-pressed=true]) { background-color:rgb(var(--accent-rgb,255 122 0) / 0.051); border-color:rgb(var(--accent-rgb,255 122 0) / 0.3804); }
 .module-choice:is(:hover,:focus-visible,[aria-pressed=true]) > svg { color:var(--color-orange); }
 .module-clear {
   display:flex; align-items:center; gap:5px; margin:4px auto 0; padding:4px 8px;
@@ -57,8 +57,8 @@
 }
 .module-track > span {
   display:block; height:100%; border-radius:inherit; transform-origin:left;
-  background:linear-gradient(90deg,#f66800,var(--color-orange) 66%,#ffa044);
-  box-shadow:0 0 10px #ff7a004d; transition:transform .5s cubic-bezier(.22,1,.36,1);
+  background:linear-gradient(90deg,var(--tone-deep,#f66800),var(--color-orange) 66%,var(--tone-light,#ffa044));
+  box-shadow:0 0 10px rgb(var(--accent-rgb,255 122 0) / 0.302); transition:transform .5s cubic-bezier(.22,1,.36,1);
 }
 .nutrient-line { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 4px; }
 .nutrient-line > span:first-child { color:#e0e0e4; font-weight:510; }
@@ -68,9 +68,9 @@
 .sleep-stats > span + span { border-left:var(--stroke); margin-left:auto; padding-inline:9% 6%; }
 .sleep-stats strong { font-size:clamp(17px,11.5cqw,31px); line-height:1.12; letter-spacing:-.05em; }
 .sleep-stats small { font-size:.7em; font-weight:510; }
-.sleep-action { display:flex; align-items:center; gap:5px; color:#ff9536; font-weight:550; }
+.sleep-action { display:flex; align-items:center; gap:5px; color:var(--tone-soft,#ff9536); font-weight:550; }
 .budget-left strong { font-size:clamp(19px,13cqw,34px); line-height:1.1; letter-spacing:-.045em; }
-.budget-left { color:#ff9536; font-weight:530; }
+.budget-left { color:var(--tone-soft,#ff9536); font-weight:530; }
 
 @container (max-width:180px) {
   .module-head h2 span:first-of-type { display:none; }

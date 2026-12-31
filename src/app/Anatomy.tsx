@@ -51,11 +51,11 @@ export function WorkoutPreview({name}: {name: "Push" | "Pull" | "Legs" | "Cardio
     : name === "Legs" ? [front.Quads, front.Calves] : [];
   return <svg className="workout-art" viewBox={`${center-300} ${name === "Legs" ? 505 : 0} 600 600`} aria-hidden>
     <image href="/anatomy.webp" width="1254" height="1254"/>
-    {paths.map(d=><g key={d} fill="#ff7200c7">
+    {paths.map(d=><g key={d} fill="var(--tone-base,#ff7200c7)">
       <path d={d}/><path d={d} transform={`translate(${2*center} 0) scale(-1 1)`}/>
     </g>)}
     {name === "Cardio" && <path d="M65 315H193L241 233L308 413L368 169L422 315H577"
-      stroke="#ff7a00" strokeWidth="22" strokeLinejoin="round" strokeLinecap="round" fill="none"/>}
+      stroke="var(--tone-base,#ff7a00)" strokeWidth="22" strokeLinejoin="round" strokeLinecap="round" fill="none"/>}
   </svg>;
 }
 

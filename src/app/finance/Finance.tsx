@@ -36,7 +36,7 @@ function Trend({ledger,date}:{ledger:Ledger;date:Date}) {
   const line=values.map((v,i)=>i*4+","+(37-31*(v-min)/range)).join(" ");
   return <svg viewBox="0 0 116 46" className="f-trend" aria-label="Balance over the past 30 days">
     <defs><linearGradient id="f-area" x1="0" x2="0" y1="0" y2="1">
-      <stop stopColor="#FF7A00" stopOpacity=".36"/><stop offset="1" stopColor="#FF7A00" stopOpacity="0"/>
+      <stop stopColor="var(--tone-base,#FF7A00)" stopOpacity=".36"/><stop offset="1" stopColor="var(--tone-base,#FF7A00)" stopOpacity="0"/>
     </linearGradient></defs>
     <polygon points={"0,46 "+line+" 116,46"} fill="url(#f-area)"/>
     <polyline points={line} stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round" fill="none"/>

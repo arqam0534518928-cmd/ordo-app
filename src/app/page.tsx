@@ -23,6 +23,7 @@ import Panels, { type Panel } from "./Panels";
 import { clock, dateKey, parseTask, recordId, weekDates, type Day, type Task } from "./model";
 import "./dashboard.css";
 import "./polish.css";
+import "./themes.css";
 import { SyncIndicator } from "./sync/Cloud";
 import { writeRecord } from "./sync/storage";
 import UpdateCheck from "./UpdateCheck";
@@ -66,6 +67,12 @@ export default function Home() {
   const [options, setOptions] = useState(blank);
   const flight = useRef<TaskFlight | null>(null);
   const paused = reduced || prefs.paused;
+  const nature = prefs.theme === "nature";
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    html.dataset.theme = nature ? "nature" : "volcano";
+    return () => { delete html.dataset.theme; };
+  }, [nature]);
   const ready = !!date;
   const root = useEntrance(ready, paused);
   const { view, navigate } = usePageMotion(root, paused);
@@ -155,7 +162,7 @@ export default function Home() {
   }
 
   return <main ref={root} className={`app relative isolate ${ready ? "ready":""} ${paused ? "still":""}`}>
-    <Volcano paused={paused}/>
+    <Volcano paused={paused} nature={nature}/>
     <UpdateCheck/>
     <Samples.Provider value={prefs.samplesCleared?null:clearSamples}>
       <Commands run={run} paused={paused} active={commands} setActive={setCommands}/>

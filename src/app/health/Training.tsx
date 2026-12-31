@@ -40,10 +40,10 @@ export function TrainingChart({days,open}:{days:Days;open?:()=>void}) {
       <ChartReveal key={String(energy)+values.join(",")} className="h-series">
       <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden key={String(energy)}>
         <defs><linearGradient id="h-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#ff7800" stopOpacity=".46"/><stop offset="1" stopColor="#ff6700" stopOpacity=".01"/>
+          <stop stopColor="var(--tone-base,#ff7800)" stopOpacity=".46"/><stop offset="1" stopColor="var(--tone-deep,#ff6700)" stopOpacity=".01"/>
         </linearGradient></defs>
         {!values.includes(null)&&<path d={path+" L600 100 H0 Z"} fill="url(#h-fill)"/>}
-        <path d={path} stroke="#ff8318" strokeWidth="3" vectorEffect="non-scaling-stroke" fill="none"/>
+        <path d={path} stroke="var(--tone-base,#ff8318)" strokeWidth="3" vectorEffect="non-scaling-stroke" fill="none"/>
       </svg>
       {days.map(({day},i)=><button key={i} style={{left:i*100/6+"%"}} data-lit={i===(selected??6)}
         aria-label={day.toDateString()+" "+(values[i]??"unavailable")+(energy?" kcal":" active minutes")}

@@ -2,21 +2,21 @@
 .date.day-nav {gap:10px;flex-wrap:wrap;font-size:clamp(12px,.95vw,15px)}
 .day-picker {position:relative;gap:7px;white-space:nowrap;min-height:34px}
 .day-picker:hover,.day-picker:focus-within {color:white}
-.day-picker:focus-within {outline:2px solid #ff7a00;outline-offset:3px;border-radius:6px}
+.day-picker:focus-within {outline:2px solid var(--tone-base,#ff7a00);outline-offset:3px;border-radius:6px}
 .day-picker input {position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:16px}
 .day-picker input::-webkit-calendar-picker-indicator {position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 .day-step {padding:2px;border:var(--stroke);border-radius:13px;background:#151518db;backdrop-filter:blur(14px)}
 .day-step button {height:31px;min-width:31px;justify-content:center;border-radius:10px;transition:background .22s,color .22s}
-.day-step button:nth-child(2) {background:#ff7a001a;color:#ff993b;font-weight:560;font-size:12px;padding:0 9px}
-.day-step button:hover {background:#ff7a0029;color:#ffb570}
+.day-step button:nth-child(2) {background:rgb(var(--accent-rgb,255 122 0) / 0.102);color:var(--tone-soft,#ff993b);font-weight:560;font-size:12px;padding:0 9px}
+.day-step button:hover {background:rgb(var(--accent-rgb,255 122 0) / 0.1608);color:var(--tone-light,#ffb570)}
 .day-step svg {color:inherit}
 .board .day-nav {justify-content:space-between}
 .board>.sample-badge {grid-column:1/-1;justify-self:end;margin:12px 0 0 auto;width:fit-content}
 .board .module-cell {display:grid;gap:var(--gap);grid-template-rows:minmax(150px,.8fr) minmax(170px,1fr);min-width:0}
 .feature-slot {min-width:0;min-height:0}
 .feature-slot .empty {flex-direction:column}
-.feature-slot .plus {width:42px;height:42px;background:#ff7a0014;color:#ff9232;border-radius:14px}
-.feature-slot .widget-Sleep {background:radial-gradient(ellipse at top right,#ff790018,transparent 70%),var(--glass)}
+.feature-slot .plus {width:42px;height:42px;background:rgb(var(--accent-rgb,255 122 0) / 0.0784);color:var(--tone-soft,#ff9232);border-radius:14px}
+.feature-slot .widget-Sleep {background:radial-gradient(ellipse at top right,rgb(var(--accent-rgb,255 121 0) / 0.0941),transparent 70%),var(--glass)}
 .sleep-extra {display:none}
 @container (min-height:175px){
   .sleep-extra {display:block;font-size:13px}
@@ -24,17 +24,17 @@
   .sleep-extra b {color:#fff}
 }
 .day-strip {display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:clamp(15px,1.6vw,26px);container-type:inline-size}
-.strip-open {color:#ff9331;gap:3px;font-size:13px}
+.strip-open {color:var(--tone-soft,#ff9331);gap:3px;font-size:13px}
 .strip-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1%;align-items:stretch;flex:1;max-height:122px}
 .strip-days button {border-radius:12px;display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;
   font-size:clamp(11px,4.5cqw,14px);color:#aba9ae;transition:background .25s}
 .strip-days button:hover {background:#ffffff09}
-.strip-days button[aria-pressed=true] {background:#ff7a001c;box-shadow:inset 0 0 0 1px #ff7a0055;color:#ffad5a}
+.strip-days button[aria-pressed=true] {background:rgb(var(--accent-rgb,255 122 0) / 0.1098);box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb,255 122 0) / 0.3333);color:var(--tone-light,#ffad5a)}
 .strip-days b {font-size:clamp(14px,5.75cqw,20px);font-weight:550;color:white}
-.strip-days [aria-current] b {color:#ff942d}
+.strip-days [aria-current] b {color:var(--tone-soft,#ff942d)}
 .strip-days i {width:54%;height:4px;background:#ffffff10;border-radius:5px}
 .strip-days [data-busy=true] {background:#ffffff3b}
-.strip-days em {display:block;height:100%;background:#ff851b;border-radius:inherit;transform-origin:left;transition:transform .45s}
+.strip-days em {display:block;height:100%;background:var(--tone-base,#ff851b);border-radius:inherit;transform-origin:left;transition:transform .45s}
 .body-overview {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr);gap:var(--gap)}
 .body-overview .h-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
 .body-model {min-width:0;min-height:clamp(525px,65svh,670px)}

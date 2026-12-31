@@ -140,8 +140,8 @@ export default function Ring({ tasks, paused, ready, today }: { tasks: Task[]; p
       <div className="ring-face">
       <div className="surge" aria-hidden/>
       <svg className="orbit" viewBox="0 0 280 280" fill="none" aria-hidden>
-        <circle cx="140" cy="140" r="138" stroke="#ff853052" strokeWidth=".8" strokeDasharray="58 12 3 17"/>
-        <circle cx="140" cy="140" r="138" stroke="#ffc175" strokeWidth="2.6" strokeLinecap="round" strokeDasharray="1 288"/>
+        <circle cx="140" cy="140" r="138" stroke="var(--tone-base,#ff853052)" strokeWidth=".8" strokeDasharray="58 12 3 17"/>
+        <circle cx="140" cy="140" r="138" stroke="var(--tone-pale,#ffc175)" strokeWidth="2.6" strokeLinecap="round" strokeDasharray="1 288"/>
       </svg>
       <div className="ring-ticks">
       <svg className="orbit" viewBox="0 0 280 280" fill="none" aria-hidden>
@@ -153,11 +153,11 @@ export default function Ring({ tasks, paused, ready, today }: { tasks: Task[]; p
       <svg className="meter" viewBox="0 0 280 280" fill="none" aria-hidden>
         <defs>
           <linearGradient id="heat" x1="0" y1="0" x2="1" y2=".65">
-            <stop stopColor="#ff5c00"/><stop offset=".48" stopColor="#ff8200"/>
-            <stop offset="1" stopColor="#ffab44"/>
+            <stop stopColor="var(--tone-deep,#ff5c00)"/><stop offset=".48" stopColor="var(--tone-base,#ff8200)"/>
+            <stop offset="1" stopColor="var(--tone-light,#ffab44)"/>
           </linearGradient>
           <linearGradient id="filament">
-            <stop stopColor="#ff8626"/><stop offset=".6" stopColor="#ffc772"/>
+            <stop stopColor="var(--tone-base,#ff8626)"/><stop offset=".6" stopColor="var(--tone-pale,#ffc772)"/>
             <stop offset="1" stopColor="#fff0bc"/>
           </linearGradient>
         </defs>
@@ -165,7 +165,7 @@ export default function Ring({ tasks, paused, ready, today }: { tasks: Task[]; p
           <path className="track" d={arc} stroke="#6e5243" strokeWidth="16" opacity=".48"/>
           <path d={arc} stroke="#171316" strokeWidth="13" opacity=".52"/>
           <g className="arc-lit" strokeDasharray="100 101" strokeDashoffset="100" opacity="0">
-            <path d={arc} pathLength="100" stroke="#ff5c00" strokeWidth="19" className="arc-aura"/>
+            <path d={arc} pathLength="100" stroke="var(--tone-deep,#ff5c00)" strokeWidth="19" className="arc-aura"/>
             <path d={arc} pathLength="100" stroke="url(#heat)" strokeWidth="15"/>
             <path d={arc} pathLength="100" stroke="url(#filament)" strokeWidth="3.5"/>
           </g>

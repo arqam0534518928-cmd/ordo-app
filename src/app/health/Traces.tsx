@@ -149,10 +149,10 @@ export function RecoveryTrend({date,trend}:{date:Date;trend:Trend[]}){
       </div>)}
       <svg className="trend-curves" aria-hidden viewBox="0 0 600 100" preserveAspectRatio="none">
         <defs><linearGradient id="recovery-fill" x1="0" x2="0" y1="0" y2="100" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#ff861b" stopOpacity=".44"/><stop offset="1" stopColor="#ff7200" stopOpacity=".015"/>
+          <stop stopColor="var(--tone-base,#ff861b)" stopOpacity=".44"/><stop offset="1" stopColor="var(--tone-base,#ff7200)" stopOpacity=".015"/>
         </linearGradient></defs>
         <path d={area.area} fill="url(#recovery-fill)"/>
-        <path d={area.line} fill="none" stroke="#ff891d" strokeWidth="3" vectorEffect="non-scaling-stroke"/>
+        <path d={area.line} fill="none" stroke="var(--tone-soft,#ff891d)" strokeWidth="3" vectorEffect="non-scaling-stroke"/>
         <path d={line.line} fill="none" stroke="#e1d9ce" strokeWidth="1.7" strokeDasharray="5 4" vectorEffect="non-scaling-stroke"/>
       </svg>
       {!week.some(Boolean)&&<span className="trend-empty">No scored nights this week</span>}

@@ -9,7 +9,7 @@ function Gauge({value, strain=false}:{value:Vital;strain?:boolean}) {
   return <div className={"h-gauge"+(strain?" h-strain":"")}>
     <svg viewBox="0 0 140 140" fill="none" aria-hidden>
       <circle cx="70" cy="70" r="60" stroke="#ffffff14" strokeWidth="9"/>
-      <circle cx="70" cy="70" r="60" stroke="#ff7a00" strokeWidth="9" strokeLinecap="round"
+      <circle cx="70" cy="70" r="60" stroke="var(--tone-base,#ff7a00)" strokeWidth="9" strokeLinecap="round"
         pathLength="100" strokeDasharray={pct?100*pct+" 100":"0 101"} opacity={pct?1:0} transform="rotate(-90 70 70)"/>
       <circle cx="70" cy="70" r="49" stroke="#ffffff40" strokeWidth="3" pathLength="120" strokeDasharray=".35 1.65"/>
     </svg>

@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
+import { Palette, Mountain, Trees } from "lucide-react";
+import gsap from "gsap";
 import { Bike, CalendarDays, Check, ChevronRight, Copy, Droplets, Flame, Gauge, KeyRound, Scale, Target, Wallet, Watch, Zap } from "lucide-react";
 import { SampleBadge } from "./Samples";
 import type { Device, Snapshot } from "./health/data";
@@ -19,6 +22,44 @@ const goals=[
   {key:"proteinGoal",label:"Protein",unit:"g",icon:Zap,max:2000},
 ] as const;
 type Props={date:Date;prefs:Preferences;configure:(patch:Partial<Preferences>)=>void;commands:()=>void};
+
+const themes=[
+  {id:"volcano",name:"Volcano & Ember",icon:Mountain},
+  {id:"nature",name:"Apple macOS Nature",icon:Trees},
+] as const;
+
+function Appearance({prefs,configure}:Pick<Props,"prefs"|"configure">){
+  const active=prefs.theme==="nature"?"nature":"volcano";
+  function select(theme:typeof active){
+    if(theme===active)return;
+    if(prefs.paused || matchMedia("(prefers-reduced-motion: reduce)").matches){
+      configure({theme});
+      return;
+    }
+    if(document.startViewTransition){
+      document.startViewTransition(()=>flushSync(()=>configure({theme})));
+    }else{
+      const poster=document.createElement("div");
+      poster.className="theme-fade "+active+"-preview";
+      const app=document.querySelector(".app")!;
+      app.append(poster);
+      configure({theme});
+      gsap.to(poster,{opacity:0,duration:.58,ease:"sine.inOut",onComplete:()=>poster.remove()});
+    }
+  }
+  return <div className="settings-tile appearance">
+    <section className="card" aria-labelledby="theme-heading">
+      <h2 id="theme-heading"><Palette size={19}/>Appearance &amp; Themes</h2>
+      <div className="theme-options">
+        {themes.map(({id,name,icon:Icon})=><button type="button" key={id}
+          className={"theme-option "+id+"-preview"} aria-pressed={active===id} onClick={()=>select(id)}>
+          <span className="theme-check">{active===id && <Check size={16} strokeWidth={3}/>}</span>
+          <span className="theme-name"><Icon size={18}/>{name}</span>
+        </button>)}
+      </div>
+    </section>
+  </div>;
+}
 
 function Connection({provider,status,refresh,locking,lock}:{
   provider:typeof providers[number];status?:Device;refresh:()=>void;locking:boolean;lock:(value:boolean)=>void;
@@ -109,6 +150,7 @@ export default function Settings({date,prefs,configure,commands}:Props){
       <div className="date flex items-center gap-2"><CalendarDays size={16}/>{date.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</div>
       <div className="settings-title"><h1>Settings</h1><SampleBadge/></div>
     </header>
+    <Appearance prefs={prefs} configure={configure}/>
     <div className="settings-grid">
       {providers.map(provider=><Connection key={provider.id} provider={provider} status={devices?.[provider.id]}
         refresh={refresh} locking={locking} lock={lock}/>)}

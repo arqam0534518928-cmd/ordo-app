@@ -8,11 +8,11 @@
 .ordo-panel::backdrop { background:#05050899; backdrop-filter:blur(7px); }
 .ordo-panel.choose-card[open] {
   animation:none;
-  background:radial-gradient(ellipse farthest-side at 4% 0%,#ff7a0012,transparent 56%),#151518e8;
+  background:radial-gradient(ellipse farthest-side at 4% 0%,rgb(var(--accent-rgb,255 122 0) / 0.0706),transparent 56%),#151518e8;
 }
 .app:not(.still) .choose-card[open]::backdrop { animation:shade-in .25s ease-out; }
 @keyframes shade-in { from { opacity:0; } }
-.ordo-panel .panel-day { color:#ff9737; font-size:13px; margin-bottom:4px; }
+.ordo-panel .panel-day { color:var(--tone-soft,#ff9737); font-size:13px; margin-bottom:4px; }
 .paired-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 12px; }
 .paired-fields label { min-width:0; }
 @media (max-width:380px), (max-height:640px) {
