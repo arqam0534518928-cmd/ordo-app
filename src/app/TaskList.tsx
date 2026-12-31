@@ -1,28 +1,34 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Check, Trash2 } from "lucide-react";
 import gsap from "gsap";
 import { clock, type Task } from "./model";
+import { flyTask, type TaskFlight } from "./taskFlight";
 
 type Props = {
   tasks: Task[]; paused: boolean; empty: ReactNode;
+  flight?: RefObject<TaskFlight | null>;
   onChange: (tasks: Task[]) => void; onEdit: (index: number) => void;
 };
 
-export default function TaskList({tasks, paused, empty, onChange, onEdit}: Props) {
+export default function TaskList({tasks, flight, paused, empty, onChange, onEdit}: Props) {
   const [spark, setSpark] = useState<Task | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const previous = useRef(tasks.length);
+  const lastId = tasks.at(-1)?.id;
 
   useLayoutEffect(() => {
     const added = tasks.length > previous.current;
     previous.current = tasks.length;
-    if (!added || list.current?.closest("[inert]")) return;
-    const el = list.current!;
+    const pending = flight?.current;
+    if (flight) flight.current = null;
+    const el = list.current;
+    if (!added || !el || el.closest("[inert]")) return;
+    if (!paused && pending && pending.id === lastId) return flyTask(el, pending);
     el.scrollTo({top:el.scrollHeight,behavior:paused?"instant":"smooth"});
     if (paused) return;
     const tween = gsap.fromTo(el.lastElementChild,{opacity:0,y:9},{opacity:1,y:0,duration:.45,clearProps:"opacity,transform"});
     return () => { tween.revert(); };
-  }, [tasks.length, paused]);
+  }, [tasks.length, lastId, paused, flight]);
 
   function deleteTask(i:number) {
     const row=list.current?.children[i];

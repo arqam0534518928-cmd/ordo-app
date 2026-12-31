@@ -27,6 +27,24 @@
 .ring-panel:hover .meter { filter:brightness(1.23) drop-shadow(0 0 7px #ff760052); }
 .ring-panel:hover .track { stroke:#f57b2f; }
 .ring-panel:hover .ring-label { color:#ffc483; filter:drop-shadow(0 0 4px #ff7a0070); }
+.task-flight {
+  position:absolute; top:0; left:0; z-index:10; pointer-events:none;
+  width:max-content; height:36px; padding:0 12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  font-size:clamp(14px,1.09vw,18px); font-weight:500; line-height:34px; letter-spacing:-.02em;
+  color:#fff6e9; background:linear-gradient(115deg,#492313,#231815);
+  border:1px solid #ff963f; border-radius:99px;
+  box-shadow:inset 0 0 12px #ff7a0021,0 0 9px #ff750057,0 5px 23px #ff650038;
+  transform-origin:13px center; will-change:transform,opacity;
+}
+.task-space,.task-glow { position:absolute; pointer-events:none; opacity:0; }
+.task-space {
+  border-radius:12px; transform-origin:top;
+  background:linear-gradient(95deg,#ff790026,#ff790005); box-shadow:inset 0 0 0 1px #ff882133;
+}
+.task-glow {
+  inset:-1px; border-radius:inherit; border:1px solid #ff983aab;
+  box-shadow:inset 0 0 32px #ff710021,0 0 25px #ff750038;
+}
 .complete { transition:transform .32s; }
 .task-line:hover .complete { transform:translateX(5px); }
 .task-line:hover .time { color:#ffac61; }

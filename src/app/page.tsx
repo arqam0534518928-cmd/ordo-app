@@ -12,6 +12,7 @@ import { DayNavigation, dayName, WeekStrip } from "./DayNavigation";
 import { useHealth } from "./health/useHealth";
 import Ring from "./Ring";
 import TaskList from "./TaskList";
+import type { TaskFlight } from "./taskFlight";
 import Week from "./Week";
 import Health from "./health/Health";
 import Finance from "./finance/Finance";
@@ -19,7 +20,7 @@ import { usePlanner } from "./usePlanner";
 import { useCardMotion, useDock, usePageMotion, type View } from "./motion";
 import Slot from "./Modules";
 import Panels, { type Panel } from "./Panels";
-import { clock, dateKey, parseTask, weekDates, type Day, type Task } from "./model";
+import { clock, dateKey, parseTask, recordId, weekDates, type Day, type Task } from "./model";
 import "./dashboard.css";
 import "./polish.css";
 import { SyncIndicator } from "./sync/Cloud";
@@ -63,6 +64,7 @@ export default function Home() {
   const [slot, setSlot] = useState(0);
   const [editingId, setEditingId] = useState<string>();
   const [options, setOptions] = useState(blank);
+  const flight = useRef<TaskFlight | null>(null);
   const paused = reduced || prefs.paused;
   const ready = !!date;
   const root = useEntrance(ready, paused);
@@ -180,7 +182,12 @@ export default function Home() {
             const form = e.currentTarget;
             const raw = String(new FormData(form).get("task")).trim();
             if (!raw) return;
-            const added = parseTask(raw, options);
+            const added = { ...parseTask(raw, options), id: recordId() };
+            const input = form.elements.namedItem("task") as HTMLInputElement;
+            if (!paused) {
+              flight.current = { id: added.id, text: raw, source: input.getBoundingClientRect() };
+              if (matchMedia("(pointer: coarse)").matches) input.blur();
+            }
             change({tasks:[...tasks,added]});
             setOptions(blank);
             form.reset();
@@ -204,7 +211,7 @@ export default function Home() {
                 <h2>{name==="Today"?"Today’s Tasks":"Tasks"}</h2>
                 <p aria-live="polite"><b>{tasks.filter(t=>t.done).length}</b> of {tasks.length} done</p>
               </div>
-              <TaskList tasks={tasks} paused={paused || view!=="Today"} onChange={tasks=>change({tasks})} onEdit={editTask}
+              <TaskList tasks={tasks} flight={flight} paused={paused || view!=="Today"} onChange={tasks=>change({tasks})} onEdit={editTask}
                 empty={<p className="flex h-full flex-col items-center justify-center text-zinc-400 text-sm gap-1 text-center"><span className="font-medium text-zinc-200">No tasks yet.</span> Type your day above to begin.</p>}/>
             </section>
           </div>
