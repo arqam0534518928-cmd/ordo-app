@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Plus } from "lucide-react";
-import { clock, dateKey, defaultDuration, offsetDate, recordId, type Day, type Task } from "./model";
+import { ScheduleCard, placeTasks } from "./ScheduleCard";
+import { clock, dateKey, offsetDate, recordId, type Day, type Task } from "./model";
 
 const weekday=new Intl.DateTimeFormat("en-US",{weekday:"short"});
 const label=new Intl.DateTimeFormat("en-US",{weekday:"long",month:"short",day:"numeric"});
@@ -45,10 +46,6 @@ type HourProps=CalendarProps & {
   edit:(day:Date,id:string)=>void;
 };
 
-function duration(minutes=defaultDuration){
-  const hours=Math.floor(minutes/60), rest=minutes%60;
-  return [hours && hours+" hr",rest && rest+" min"].filter(Boolean).join(" ");
-}
 
 function useMinute(){
   const [now,setNow]=useState(()=>new Date());
@@ -78,8 +75,7 @@ export function Hours({dates,days,selected,select,paused,add,edit,change}:HourPr
   const times=new Set(["",...Array.from({length:17},(_,i)=>String(i+7).padStart(2,"0"))]);
   const liveHour=String(now.getHours()).padStart(2,"0");
   const currentWeek=dates.some(d=>dateKey(d)===today);
-  if(currentWeek) times.add(liveHour);
-  // Keep early appointments visible without adding seven empty rows to every week.
+  // A continuous scale lets early appointments span multiple hours.
   const columns=dates.map(d=>{
     const tasks=days[dateKey(d)].tasks;
     const slots=new Map<string,Task[]>();
@@ -89,8 +85,11 @@ export function Hours({dates,days,selected,select,paused,add,edit,change}:HourPr
       if(!slots.has(hour))slots.set(hour,[]);
       slots.get(hour)!.push(task);
     }
-    return {d,key:dateKey(d),tasks,slots};
+    return {d,key:dateKey(d),tasks,slots,layout:placeTasks(tasks)};
   });
+  const earliest=Math.min(...Array.from(times).filter(Boolean).map(Number));
+  for(let h=earliest;h<7;h++)times.add(String(h).padStart(2,"0"));
+  if(currentWeek)times.add(liveHour);
   useLayoutEffect(()=>{
     const root=grid.current!;
     const active=root.querySelector<HTMLElement>(".hour-head [aria-pressed=true]");
@@ -139,9 +138,9 @@ export function Hours({dates,days,selected,select,paused,add,edit,change}:HourPr
       {Array.from(times).sort().map(hour=>{
         const time=hour?hour+":00":"";
         const title=clock(time).replace(":00","");
-        return <div key={hour} className="hour-row">
+        return <div key={hour} className="hour-row" data-timed={!!hour}>
           <div className="hour-axis">{title}</div>
-          {columns.map(({d,key,tasks,slots})=>{
+          {columns.map(({d,key,tasks,slots,layout})=>{
             const id=key+"/"+hour;
             const entries=slots.get(hour)??[];
             const live=key===today && hour===liveHour;
@@ -149,7 +148,9 @@ export function Hours({dates,days,selected,select,paused,add,edit,change}:HourPr
               onDragOver={e=>{if(drag.current){e.preventDefault();e.dataTransfer.dropEffect="move";setHover(id);}}}
               onDrop={e=>{e.preventDefault();move(d,time);}}>
               {entries.sort((a,b)=>a.time.localeCompare(b.time)).map(task=>
-                <article className="scheduled" key={task.id} data-done={task.done} draggable
+                <ScheduleCard key={task.id} task={task} paused={paused} placement={layout.get(task)}
+                  save={durationMinutes=>change(tasks.map(t=>t===task?{...t,durationMinutes}:t),d)}
+                  edit={()=>edit(d,task.id!)}
                   onDragStart={e=>{
                     drag.current={key,id:task.id!};
                     e.dataTransfer.setData("text/plain",task.id!);
@@ -159,13 +160,7 @@ export function Hours({dates,days,selected,select,paused,add,edit,change}:HourPr
                     onClick={()=>change(tasks.map(t=>t===task?{...t,done:!t.done}:t),d)}>
                     {task.done && <Check size={13} strokeWidth={3}/>}
                   </button>
-                  <button className="slot-edit" aria-label={"Edit "+task.title} title={task.title}
-                    onClick={()=>edit(d,task.id!)}>
-                    <strong dir="auto">{task.title}</strong>
-                    <span>{clock(task.time)}</span>
-                    <small>{duration(task.durationMinutes)}</small>
-                  </button>
-                </article>)}
+                </ScheduleCard>)}
               <button className="slot-add" aria-label={"Add task for "+label.format(d)+" · "+title}
                 onClick={()=>add(d,time)}><Plus size={15}/></button>
               {live && <span className="live-line" title={timeLabel.format(now)} style={{top:now.getMinutes()/60*100+"%"}}/>}

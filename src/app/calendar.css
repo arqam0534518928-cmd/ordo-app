@@ -87,6 +87,47 @@
 .slot-edit span {color:var(--color-orange);margin-top:2px}
 .slot-edit small {color:#ffffffb8;font-size:11px}
 .scheduled[data-done=true] strong {text-decoration:line-through;color:#ffffffa1}
+.hour-row[data-timed=true] {height:120px;border-bottom:0;box-shadow:inset 0 -1px #ffffff15}
+.hour-row[data-timed=true] .hour-axis {align-items:flex-start;padding-top:6px}
+.hour-row[data-timed=true] .hour-slot {padding:0}
+.hour-row[data-timed=true] .scheduled {
+  position:absolute;z-index:1;container-type:size; padding:0;border:0;gap:0;
+  box-shadow:inset 0 0 0 1px var(--edge-lit),0 2px 5px #0003;
+}
+.hour-row[data-timed=true] .slot-check {position:absolute;left:7px;top:5px;width:16px;height:16px}
+.hour-row[data-timed=true] .slot-edit {
+  display:flex;flex-direction:column;align-items:stretch;width:100%;height:100%;padding:5px 5px 10px 28px;overflow:hidden;
+  text-align:left;white-space:nowrap;
+}
+.hour-row[data-timed=true] .slot-edit strong {display:block;text-overflow:ellipsis;flex:none}
+.hour-row[data-timed=true] .slot-edit span,.hour-row[data-timed=true] .slot-edit small {font-size:11px;white-space:normal}
+.time-detail small {display:inline-block}
+.duration-grip {
+  position:absolute;bottom:0;left:0;width:100%;height:16px;display:grid;justify-items:center;
+  align-items:end;padding-bottom:4px;cursor:ns-resize;touch-action:none;border-radius:8px;
+}
+.duration-grip i {height:3px;border-radius:5px;width:min(28px,40%);background:var(--color-orange);opacity:.68}
+.scheduled[data-resizing=true],.scheduled:focus-within {z-index:3!important;outline:1px solid var(--color-orange)}
+.scheduled[data-resizing=true] {box-shadow:0 0 18px var(--edge-lit)!important}
+.resize-value {
+  position:absolute;bottom:15px;right:4px;padding:4px 8px;border-radius:7px;background:var(--color-orange);
+  color:#081411;font-size:12px;font-weight:650;white-space:nowrap;pointer-events:none;
+}
+@container (width < 98px) {
+  .hour-row[data-timed=true] .slot-edit {padding-left:5px;padding-top:24px}
+  .hour-row[data-timed=true] .slot-edit span,.hour-row[data-timed=true] .slot-edit small {font-size:10px;display:block}
+}
+@container (height < 50px) {
+  .scheduled .slot-edit span {display:none!important}
+  .hour-row[data-timed=true] .slot-edit {padding:4px 3px 0 26px}
+  .scheduled .duration-grip {height:10px;padding-bottom:2px}
+}
+@container (height < 30px) {
+  .hour-row[data-timed=true] .slot-edit {padding:0 3px;font-size:10px}
+  .hour-row[data-timed=true] .slot-edit strong {font-size:10px}
+  .scheduled .slot-check {display:none}
+  .scheduled .duration-grip {bottom:-5px;height:12px;padding-bottom:5px}
+}
 .live-line {
   pointer-events:none;position:absolute;left:0;right:0;height:2px;z-index:1;background:var(--color-orange);
   box-shadow:0 0 8px var(--color-orange);transform:translateY(-1px);
