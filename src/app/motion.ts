@@ -80,6 +80,7 @@ export function revealCells(tl:gsap.core.Timeline,root:HTMLElement,selector:stri
 
 export function usePageMotion(root: RefObject<HTMLElement | null>, paused: boolean) {
   const [view, setView] = useState<View>("Today");
+  const [active, setActive] = useState<View>("Today");
   const exit = useRef<gsap.core.Tween | null>(null);
   const destination = useRef<"top" | "body" | null>(null);
 
@@ -89,6 +90,7 @@ export function usePageMotion(root: RefObject<HTMLElement | null>, paused: boole
     else window.scrollTo({top:0, behavior});
   }
   function navigate(next: View, anchor: "top" | "body" = "top") {
+    setActive(next);
     exit.current?.revert();
     exit.current = null;
     if (next === view) {
@@ -134,34 +136,52 @@ export function usePageMotion(root: RefObject<HTMLElement | null>, paused: boole
     exit.current?.revert();
     exit.current = null;
   }, [view]);
-  return { view, navigate };
+  return { view, active, navigate };
 }
 
-// The pill travels from the first button's local origin. Layout offsets exclude
-// the rail's cinematic entrance transform and work on both axes of the dock.
+// Keep the live insets between selections so an interrupted slide starts exactly
+// where the previous one stopped, even when reversing direction.
 export function useDock(active: string, ready: boolean, paused: boolean) {
   const rail = useRef<HTMLElement>(null);
+  const insets = useRef<number[]>([]);
   useLayoutEffect(() => {
     const nav = rail.current;
     if (!ready || !nav) return;
     const pill = nav.querySelector<HTMLElement>(".nav-pill")!;
-    const origin = pill.parentElement!;
     const target = nav.querySelector<HTMLElement>("[data-active=true]")!;
-    let tween: gsap.core.Tween | undefined;
-    let lastX: number, lastY: number;
+    const edges = insets.current;
+    let tween: gsap.core.Timeline | undefined;
+    let previous: number[] = [];
+    function paint() {
+      pill.style.clipPath = "inset(" + edges.join("px ") + "px round 15px)";
+    }
     function place(animate: boolean) {
-      const x = target.offsetLeft - origin.offsetLeft;
-      const y = target.offsetTop - origin.offsetTop;
-      if (x === lastX && y === lastY) return;
-      lastX = x; lastY = y;
+      const x = target.offsetLeft, y = target.offsetTop;
+      const next = [y, pill.offsetWidth-x-target.offsetWidth, pill.offsetHeight-y-target.offsetHeight, x];
+      if (next.every((v,i)=>v===previous[i])) return;
+      previous = next;
       tween?.kill();
-      if (animate) tween = gsap.to(pill, {x,y,duration:.58,ease:"back.out(.42)"});
-      else gsap.set(pill,{x,y});
+      if (!animate || !edges.length) {
+        Object.assign(edges, next);
+        paint();
+        return;
+      }
+      // An inset shrinks as its edge advances. Let the trailing edge catch up.
+      const progress = {front:0, back:0};
+      const start = edges.slice();
+      tween = gsap.timeline({defaults:{duration:.36, ease:"power3.inOut"}, onUpdate:()=>{
+        next.forEach((end,i)=>{
+          const delta = end - start[i];
+          edges[i] = start[i] + delta * (delta < 0 ? progress.front : progress.back);
+        });
+        paint();
+      }});
+      tween.to(progress,{front:1},0).to(progress,{back:1},.09);
     }
     place(!paused);
     const observer = new ResizeObserver(()=>place(false));
     observer.observe(nav);
-    observer.observe(origin);
+    observer.observe(target);
     return () => { observer.disconnect(); tween?.kill(); };
   }, [active, ready, paused]);
   return rail;
@@ -194,7 +214,7 @@ export function useCardMotion(root:RefObject<HTMLElement|null>,paused:boolean) {
       if(e.pointerType!=="mouse")return;
       if(e.buttons && (e.target as Element).matches('input[type="range"],canvas')) {reset();return;}
       const target=e.target as Element;
-      const next=target.closest("dialog") ? null : target.closest<HTMLElement>(".card,.week-day");
+      const next=target.closest("dialog") ? null : target.closest<HTMLElement>(".card,.week-day,.virtual-card");
       if(current!==next){reset();current=next;}
       x=e.clientX;y=e.clientY;
       if(current && !raf)raf=requestAnimationFrame(paint);

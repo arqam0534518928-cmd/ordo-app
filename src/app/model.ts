@@ -13,6 +13,7 @@ export type Day = {
 };
 export type Preferences = {
   theme?: "volcano" | "nature";
+  muted?: boolean;
   samplesCleared?: boolean;
   scaleHeight?: number;
   paused: boolean; slots: (Module | null)[]; waterGoal: number; budget: number;

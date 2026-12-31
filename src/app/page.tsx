@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Clock3, Plus } from "lucide-react";
 import Commands, { menu, type Command } from "./Commands";
 import Settings from "./Settings";
+import { useGlassTick } from "./useGlassTick";
 import { SampleBadge, Samples } from "./Samples";
 import { loadPlan, personalPlan, planKey, readHistory } from "./finance/ledger";
 import gsap from "gsap";
@@ -76,7 +77,7 @@ export default function Home() {
   }, [nature]);
   const ready = !!date;
   const root = useEntrance(ready, paused);
-  const { view, navigate } = usePageMotion(root, paused);
+  const { view, active, navigate } = usePageMotion(root, paused);
   const week = view === "Week";
   const body = view === "Body";
   const finance = view === "Finance";
@@ -86,7 +87,8 @@ export default function Home() {
   const [quick,setQuick]=useState<"Finance"|"Body"|null>(null);
   const [commands,setCommands]=useState(false);
   const [sampleError,setSampleError]=useState(false);
-  const rail = useDock(view, ready, paused);
+  const rail = useDock(active, ready, paused);
+  const tick = useGlassTick(!!prefs.muted);
   useCardMotion(root,paused);
 
   useLayoutEffect(() => {
@@ -169,15 +171,16 @@ export default function Home() {
     <Samples.Provider value={prefs.samplesCleared?null:clearSamples}>
       <Commands run={run} paused={paused} active={commands} setActive={setCommands}/>
       <nav ref={rail} className="rail" aria-label="Main navigation">
+        <span className="nav-pill" aria-hidden/>
         <div className="mark" aria-label="ORDO">
           <svg width="39" height="40" viewBox="0 0 44 42" aria-hidden fill="currentColor">
             <path d="M20.5 1 0 36h9L25 8.7zM28 14 15 36h9l4-7 4 7h9z"/>
           </svg>
         </div>
         {menu.map(({icon:Icon,name})=><button key={name} aria-label={name}
-          className="nav-item" data-active={name === view} aria-current={name === view ? "page" : undefined}
-          onClick={()=>visit(name)}>
-          {name === "Today" && <span className="nav-pill" aria-hidden/>}
+          className="nav-item" data-active={name === active} aria-current={name === view ? "page" : undefined}
+          onPointerEnter={event=>{if(event.pointerType==="mouse")tick(false);}}
+          onClick={()=>{tick(true);visit(name);}}>
           <span className="nav-face"><Icon size={23} strokeWidth={1.8}/>{name}</span>
           {name === "Settings" && <SyncIndicator/>}
         </button>)}

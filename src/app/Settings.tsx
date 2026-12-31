@@ -179,6 +179,8 @@ export default function Settings({date,prefs,configure,commands}:Props){
           onChange={e=>{if(e.target.validity.valid)configure({scaleHeight:e.target.value?e.target.valueAsNumber:undefined});}}/><span>cm</span></label>
         <label className="setting-value">Reduce motion<input type="checkbox" name="pause" checked={prefs.paused}
           onChange={e=>configure({paused:e.target.checked})}/></label>
+        <label className="setting-value">Mute navigation sounds<input type="checkbox" name="mute" checked={!!prefs.muted}
+          onChange={e=>configure({muted:e.target.checked})}/></label>
         <button className="shortcut" onClick={commands}>Quick commands <kbd>Ctrl + K</kbd></button>
       </section></div>
     </div>

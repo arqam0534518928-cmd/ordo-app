@@ -140,6 +140,18 @@ export function summarize(records: Record<string,Day>, plan: Plan, limit: number
 }
 
 export type Ledger = ReturnType<typeof summarize>;
+
+export function closingBalances(date:Date,ledger:Ledger,range:number) {
+  let balance=ledger.balance;
+  return Array.from({length:range},(_,i)=>{
+    const day=offsetDate(date,-i);
+    const {income,spent,saved}=ledger.day(day);
+    const point={day,value:balance};
+    balance-=income-spent-saved;
+    return point;
+  }).reverse();
+}
+
 export function level(day: Activity) {
   const score = day.checks.filter(Boolean).length;
   return Math.min(4, Math.ceil(score/3) + (day.saved>0 ? 2 : 0));

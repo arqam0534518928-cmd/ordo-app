@@ -3,16 +3,23 @@ import { useLayoutEffect, useRef } from "react";
 import { money } from "./ledger";
 import { revealCells, revealYear } from "../motion";
 
-export function useFinanceMotion(paused:boolean) {
+export function useFinanceMotion(paused:boolean,tab:string) {
   const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    if(paused)return;
+    const ctx=gsap.context(()=>{
+      gsap.from(".f-heading > *",{duration:.78,ease:"power3.out",autoAlpha:0,y:25,stagger:.08,
+        clearProps:"opacity,visibility,transform"});
+    },root);
+    return ()=>ctx.revert();
+  },[paused]);
   useLayoutEffect(()=>{
     const el=root.current!;
     if(paused) return;
     const ctx=gsap.context(()=>{
       const tl=gsap.timeline();
       const entrance={duration:.78,ease:"power3.out",autoAlpha:0,y:25,clearProps:"opacity,visibility,transform"};
-      tl.from(".f-heading > *",{...entrance,stagger:.08},0)
-        .from(".f-tile",{...entrance,stagger:.075},.16);
+      tl.from(".f-tile",{...entrance,stagger:.075},.12);
       const blocks=revealCells(tl,el,".f-block",.82);
       const bars=revealCells(tl,el,".f-bar",.9,true);
       const pixels=revealYear(tl,el,1.05);
@@ -22,7 +29,7 @@ export function useFinanceMotion(paused:boolean) {
       return ()=>{blocks?.();bars?.();pixels?.();};
     },root);
     return ()=>ctx.revert();
-  },[paused]);
+  },[paused,tab]);
   return root;
 }
 

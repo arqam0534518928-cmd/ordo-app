@@ -9,15 +9,20 @@ import { dateKey, offsetDate, weekDates, type Day } from "../model";
 import { Details, Discipline, Habits, Weekly } from "./Grids";
 import { Editor, type EditorMode } from "./Editor";
 import { Counter, useFinanceMotion } from "./motion";
+import { useDock } from "../motion";
+import { CardSummary, VirtualCard } from "./VirtualCard";
+import { BalanceChart, FlowChart, Spending } from "./Charts";
 import {
-  cents, loadPlan, money, monthKey, noSpend, planKey, readHistory, shortDate, summarize,
+  cents, closingBalances, loadPlan, money, monthKey, noSpend, planKey, readHistory, shortDate, summarize,
   type Goal, type Ledger, type Plan, type Transaction,
 } from "./ledger";
 import "./finance.css";
+import "./wallet.css";
 import { SampleBadge } from "../Samples";
 
 const label=new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric"});
 const monthLabel=new Intl.DateTimeFormat("en-US",{month:"long"});
+const tabs=["Overview","Cards","Insights","Budgets"] as const;
 type Props={
   date:Date; paused:boolean; dailyBudget:number; days:Record<string,Day>;
   changeDay:(date:Date,patch:Partial<Day>)=>void;
@@ -25,13 +30,7 @@ type Props={
 };
 
 function Trend({ledger,date}:{ledger:Ledger;date:Date}) {
-  let balance=ledger.balance;
-  const values=Array.from({length:30},(_,i)=>{
-    const day=ledger.day(offsetDate(date,-i));
-    const current=balance;
-    balance-=day.income-day.spent-day.saved;
-    return current;
-  }).reverse();
+  const values=closingBalances(date,ledger,30).map(point=>point.value);
   const min=Math.min(...values),range=Math.max(1,Math.max(...values)-min);
   const line=values.map((v,i)=>i*4+","+(37-31*(v-min)/range)).join(" ");
   return <svg viewBox="0 0 116 46" className="f-trend" aria-label="Balance over the past 30 days">
@@ -94,7 +93,9 @@ function Transactions({ledger,date,add}:{ledger:Ledger;date:Date;add:()=>void}) 
 }
 
 export default function Finance({date,paused,dailyBudget,days,changeDay,quick,consumed}:Props) {
-  const root=useFinanceMotion(paused);
+  const [tab,setTab]=useState<typeof tabs[number]>("Overview");
+  const root=useFinanceMotion(paused,tab);
+  const navigation=useDock(tab,true,paused);
   const [history,setHistory]=useState(readHistory);
   const records=useMemo(()=>({...history,...days}),[history,days]);
   const [notice,setNotice]=useState("");
@@ -129,20 +130,25 @@ export default function Finance({date,paused,dailyBudget,days,changeDay,quick,co
   const ledger=useMemo(()=>summarize(records,plan,cents(dailyBudget)),[records,plan,dailyBudget]);
   const week=weekDates(offsetDate(date,offset*7));
   const chart={week,ledger,today:date};
-  const weekSpend=week.map(d=>ledger.day(d).spent);
+  const weekSpend=weekDates(date).map(d=>ledger.day(d).spent);
   const monthly=monthKey(date);
   const monthDates=Array.from({length:new Date(date.getFullYear(),date.getMonth()+1,0).getDate()},(_,i)=>
     new Date(date.getFullYear(),date.getMonth(),i+1,12));
   const budget=plan.budgets[monthly]??cents(dailyBudget)*monthDates.length;
-  const left=budget-monthDates.reduce((a,d)=>a+ledger.day(d).spent,0);
+  const activity=monthDates.map(ledger.day);
+  const card={balance:ledger.balance,budget,month:monthLabel.format(date),
+    spent:activity.reduce((sum,d)=>sum+d.spent,0),
+    saved:activity.reduce((sum,d)=>sum+d.saved,0),
+    income:activity.reduce((sum,d)=>sum+d.income,0)};
+  const left=budget-card.spent;
   const monthDays=monthDates.map(d=>d.getDate()<=date.getDate() && ledger.day(d).checks[noSpend]);
   const stats=[
     {title:"Total balance",icon:Wallet,value:ledger.balance,sub:"Available after savings",
       art:<Trend ledger={ledger} date={date}/>},
     {title:"Monthly budget left",icon:CircleDollarSign,value:left,sub:"of "+money(budget)+" · "+monthLabel.format(date),
       art:<div className="f-ring" style={{"--fill":Math.max(0,budget?left/budget*100:0)+"%"} as CSSProperties}><Pencil size={15}/></div>},
-    {title:offset?"Week spending":"Spent this week",icon:ArrowUpRight,value:weekSpend.reduce((a,b)=>a+b,0),
-      sub:offset?shortDate.format(week[0])+" – "+shortDate.format(week[6]):money(ledger.day(date).spent)+" today",
+    {title:"Spent this week",icon:ArrowUpRight,value:weekSpend.reduce((a,b)=>a+b,0),
+      sub:money(ledger.day(date).spent)+" today",
       art:<div className="f-spark">{weekSpend.map((v,i)=><i key={i} style={{height:Math.max(10,v/Math.max(1,...weekSpend)*100)+"%"}} data-on={!!v}/>)}</div>},
     {title:"No-spend days",icon:CalendarCheck,value:monthDays.filter(Boolean).length,sub:ledger.day(date).checks[noSpend]?"Today marked ✓":"Mark today",
       art:<div className="f-mini">{monthDays.map((v,i)=><i key={i} data-on={v}/>)}</div>},
@@ -165,17 +171,17 @@ export default function Finance({date,paused,dailyBudget,days,changeDay,quick,co
           <SampleBadge/>
         </div>
       </div>
+      <nav ref={navigation} className="wallet-tabs" aria-label="Finance sections">
+        <span className="nav-pill" aria-hidden/>
+        {tabs.map(name=><button key={name} data-active={tab===name} aria-current={tab===name?"page":undefined}
+          onClick={()=>setTab(name)}>{name}</button>)}
+      </nav>
       <div className="f-tools">
-        <div className="f-navigate">
-          <button aria-label="Previous week" onClick={()=>setOffset(offset-1)}><ChevronLeft/></button>
-          <button title="Return to this week" onClick={()=>setOffset(0)}>{shortDate.format(week[0])} – {shortDate.format(week[6])}</button>
-          <button aria-label="Next week" disabled={!offset} onClick={()=>setOffset(offset+1)}><ChevronRight/></button>
-        </div>
         <button className="f-primary" onClick={()=>open("Add transaction")}><Plus size={18}/>Add Transaction</button>
       </div>
     </header>
     {notice && <p role="status">{notice}</p>}
-    <div className="f-stats">
+    {tab==="Budgets" && <div className="f-stats">
       {stats.map(({title,icon:Icon,value,sub,art},i)=>{
         const Tag=i===1||i===3?"button":"div";
         const action=i===1 ? {"aria-label":"Edit monthly budget",onClick:()=>open("Monthly budget")} :
@@ -189,13 +195,28 @@ export default function Finance({date,paused,dailyBudget,days,changeDay,quick,co
           </Tag>
         </div>;
       })}
-    </div>
-    <div className="f-grid">
-      <Habits {...chart} toggle={toggle}/>
-      <Weekly {...chart}/>
-      <Goals goals={plan.goals} ledger={ledger} open={open}/>
-      <Discipline today={date} ledger={ledger} toggle={toggle}/>
-      <Transactions ledger={ledger} date={date} add={()=>open("Add transaction")}/>
+    </div>}
+    <div className="wallet-grid" key={tab} data-section={tab}>
+      {(tab==="Overview" || tab==="Cards") && <>
+        <VirtualCard data={card} paused={paused}/>
+        {tab==="Overview"?<BalanceChart date={date} ledger={ledger}/>:<CardSummary data={card} edit={()=>open("Monthly budget")}/>}
+        <Transactions ledger={ledger} date={date} add={()=>open("Add transaction")}/>
+        {tab==="Overview"?<FlowChart date={date} ledger={ledger}/>:<Goals goals={plan.goals} ledger={ledger} open={open}/>}
+      </>}
+      {tab==="Insights" && <>
+        <Discipline today={date} ledger={ledger} toggle={toggle}/>
+        <div className="f-navigate f-tile">
+          <button aria-label="Previous week" onClick={()=>setOffset(offset-1)}><ChevronLeft/></button>
+          <button title="Return to this week" onClick={()=>setOffset(0)}>{shortDate.format(week[0])} – {shortDate.format(week[6])}</button>
+          <button aria-label="Next week" disabled={!offset} onClick={()=>setOffset(offset+1)}><ChevronRight/></button>
+        </div>
+        <Habits {...chart} toggle={toggle}/>
+        <Weekly {...chart}/>
+      </>}
+      {tab==="Budgets" && <>
+        <Goals goals={plan.goals} ledger={ledger} open={open}/>
+        <Spending date={date} ledger={ledger}/>
+      </>}
     </div>
     <Details root={root} paused={paused}/>
     {mode && <Editor mode={mode} date={date} close={()=>open(null)} budget={budget}

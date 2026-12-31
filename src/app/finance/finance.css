@@ -28,8 +28,7 @@
 .f-navigate svg,.f-icon svg {width:17px;height:17px}
 .f-navigate button:enabled:hover,.f-label svg,.finance-view h2 svg,.f-link,.f-stat:hover .f-art,.f-icon:hover,
 .f-symbol,.f-goal em,.f-entry [data-in=true],.f-column[data-today=true] small {color:var(--orange)}
-.f-stats,.f-grid {display:grid;gap:var(--space);grid-template-columns:repeat(4,minmax(0,1fr))}
-.f-grid {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:var(--high) auto}
+.f-stats {display:grid;gap:var(--space);grid-template-columns:repeat(4,minmax(0,1fr))}
 .f-tile {min-width:0;min-height:0}
 .f-discipline {grid-column:span 2}
 .finance-view h2 {font-size:clamp(16px,1.28vw,21px);white-space:nowrap}
@@ -161,7 +160,6 @@
   .f-chart h2 svg {display:none}
 }
 @media(max-width:1110px) {
-  .f-grid {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:280px auto 280px}
   .f-discipline {grid-row:2}
   .f-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
   .f-goal .f-symbol {display:flex}
@@ -179,7 +177,6 @@
   .f-navigate,.f-primary {font-size:12px;height:40px;padding-inline:9px;gap:3px}
   .f-tools .f-navigate {padding:0 3px}
   .f-navigate button {padding:0 4px}
-  .f-grid {grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,290px) auto 290px 306px}
   .f-discipline {grid-column:auto;grid-row:3}
   .finance-view .f-stat {padding:14px;gap:4px}
   .f-stat strong {font-size:clamp(21px,17cqw,30px)}
