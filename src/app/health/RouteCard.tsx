@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Check, Flag, ListChecks, Minus, Pencil, Plus, Route } from "lucide-react";
-import { type Preferences } from "../model";
+import { offsetDate, type Preferences } from "../model";
+import { GlassSwitch } from "../DialogGlass";
+import gsap from "gsap";
 import { inputDate,calendarDate } from "../finance/ledger";
 import { type Session,type Telemetry } from "./data";
 import { pace } from "./performance";
@@ -97,15 +99,61 @@ export function LastWorkout({session,revision,paused,log}:{session?:Session;revi
 
 type Goal=Preferences["event"];
 export type RoutineProps={date:Date;checks?:boolean[];update:(checks:boolean[])=>void;event:Goal;save:(goal:Goal)=>void};
+const kinds=["Race","Weight Goal","Strength PR","Custom"] as const;
+const examples=["City marathon","Reach 75 kg","Deadlift 140 kg","My next milestone"];
+function daysUntil(today:Date,target:string){
+  return Math.round((+calendarDate(target)-+offsetDate(today,0))/86400000);
+}
+function countdown(days:number){
+  return days<0?"Past event":days===0?"Today":days+(days===1?" day":" days");
+}
+function GoalEditor({date,event,save,close}:Pick<RoutineProps,"date"|"event"|"save">&{close:()=>void}){
+  const [kind,setKind]=useState<typeof kinds[number]>(event?.kind??(event?"Custom":"Race"));
+  const [target,setTarget]=useState(event?.date??"");
+  const days=target?daysUntil(date,target):null;
+  const value=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    const el=value.current;
+    if(!el||el.closest(".still")||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const ctx=gsap.context(()=>{
+      gsap.fromTo(el,{opacity:.5,y:5,scale:.96},{opacity:1,y:0,scale:1,duration:.32,ease:"power3.out",clearProps:"opacity,transform"});
+    },el);
+    return ()=>ctx.revert();
+  },[days]);
+  return <form className="goal-editor" onSubmit={e=>{
+    e.preventDefault();
+    const name=String(new FormData(e.currentTarget).get("goal")).trim();
+    if(!name||days===null||days<0)return;
+    save({name,date:target,kind});close();
+  }}>
+    <GlassSwitch label="Goal type" className="editor-switch" index={kinds.indexOf(kind)}>
+      {kinds.map(k=><button type="button" key={k} aria-pressed={k===kind} onClick={()=>setKind(k)}>{k}</button>)}
+    </GlassSwitch>
+    <output className="goal-preview" aria-live="polite">
+      <span>{days!==null&&days>0?"Time remaining":"Countdown"}</span>
+      <strong ref={value}>{days===null?"Choose a date":countdown(days)}</strong>
+      <Flag aria-hidden size={32}/>
+    </output>
+    <label>Event name<input name="goal" required pattern=".*\S.*" maxLength={64} defaultValue={event?.name}
+      placeholder={examples[kinds.indexOf(kind)]} dir="auto"/></label>
+    <label>Event date<input name="date" type="date" required min={inputDate(date)} value={target}
+      onChange={e=>setTarget(e.target.value)}/></label>
+    <div className="category-chips duration-chips" role="group" aria-label="Quick dates">
+      {[30,60,90].map(n=><button key={n} type="button" aria-pressed={days===n}
+        onClick={()=>setTarget(inputDate(offsetDate(date,n)))}>In {n} days</button>)}
+    </div>
+    <button className="primary">Save event</button>
+    {event&&<button className="goal-remove" type="button" onClick={()=>{save(undefined);close()}}>Remove event</button>}
+  </form>;
+}
 export function Routine({date,checks=[],update,event,save}:RoutineProps){
   const [editing,edit]=useState(false);
-  const days=event?Math.round((+calendarDate(event.date)-+new Date(date.getFullYear(),date.getMonth(),date.getDate(),12))/86400000):0;
   return <div className="ath-routine">
     <div data-h-in><section className="card athlete-card ath-event">
       <div className="h-row"><h2><Flag/>Next goal</h2>
         <button aria-label="Edit event" className="ath-link" onClick={()=>edit(true)}><Pencil/></button></div>
-      {event?<><b>{days<0?"Past event":days===0?"Today":days+(days===1?" day":" days")}</b>
-        <span title={event.name}>{event.name}</span><small>{event.date}</small></>:
+      {event?<><b>{countdown(daysUntil(date,event.date))}</b>
+        <span title={event.name}>{event.name}</span><small>{event.kind && event.kind+" · "}{event.date}</small></>:
         <button className="ath-empty" onClick={()=>edit(true)}><Plus/>Set an event</button>}
     </section></div>
     <div data-h-in><section className="card athlete-card ath-checks">
@@ -114,14 +162,8 @@ export function Routine({date,checks=[],update,event,save}:RoutineProps){
         onClick={()=>{const next=checks.slice();next[i]=!next[i];update(next)}}>
         <i>{checks[i]&&<Check/>}</i>{item}</button>)}
     </section></div>
-    {editing&&<Modal title="Goal countdown" close={()=>edit(false)}>{finish=><form onSubmit={e=>{
-      e.preventDefault();const data=new FormData(e.currentTarget);
-      save({name:String(data.get("goal")).trim(),date:String(data.get("date"))});finish();
-    }}>
-      <label>Event name<input name="goal" required pattern=".*\S.*" maxLength={64} defaultValue={event?.name}/></label>
-      <label>Event date<input name="date" type="date" required min={inputDate(date)} defaultValue={event?.date}/></label>
-      <button className="primary">Save event</button>
-      {event&&<button type="button" onClick={()=>{save(undefined);finish()}}>Remove event</button>}
-    </form>}</Modal>}
+    {editing&&<Modal title="Goal countdown" close={()=>edit(false)}>{finish=>
+      <GoalEditor date={date} event={event} save={save} close={finish}/>
+    }</Modal>}
   </div>;
 }

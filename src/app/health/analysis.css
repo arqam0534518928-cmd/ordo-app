@@ -20,7 +20,7 @@
 .h-vitals .card:hover strong {color:var(--tone-light,#ffad61);transform:translateY(-3px)}
 .still .health-view :is(.h-device .h-icon,.h-ident,.h-analyze svg,.pro-figure,.h-vitals strong,.h-group,.h-stage-list>div,.pro-zone-line) {transform:none}
 .h-sleep-more {display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr))}
-.h-trend,.h-debt,.h-coach {padding:var(--card-pad)}
+.h-trend,.h-debt,.h-coach {padding:clamp(18px,1.6vw,30px)}
 .h-debt-values {display:grid;grid-template-columns:1fr 1fr;margin-top:17px}
 .h-debt-values>div+div {border-left:var(--stroke);padding-left:20px}
 .h-debt-values b {font-weight:610;font-size:clamp(23px,2vw,34px);letter-spacing:-.045em}
@@ -34,7 +34,7 @@
 .trend-title span {gap:7px}
 .trend-title span:before {content:"";width:19px;border-top:3px solid var(--tone-soft,#ff891d)}
 .trend-title span+span:before {border-top:2px dashed #e1d9ce}
-.trend-plot {position:relative;margin:25px 35px 32px;height:clamp(155px,18svh,205px);font-variant-numeric:tabular-nums}
+.trend-plot {position:relative;margin:32px 35px 37px;height:clamp(200px,25svh,305px);font-variant-numeric:tabular-nums}
 .trend-rule {position:absolute;inset-inline:0;height:1px;background:#ffffff14}
 .trend-rule span {position:absolute;right:calc(100% + 9px);transform:translateY(-50%);font-size:12px;color:#acaab2}
 .trend-rule span+span {left:calc(100% + 9px);right:auto}

@@ -1,7 +1,7 @@
 .health-view {
-  width:min(100%,var(--page-width));min-width:0;margin:auto;
-  --pad:var(--card-pad);--accent:var(--tone-soft,#ff8925);
-  --muted:#afafb8;--tile:clamp(210px,24svh,248px);
+  width:min(100%,1500px);min-width:0;margin:auto;
+  --pad:clamp(19px,1.85vw,32px);--accent:var(--tone-soft,#ff8925);
+  --muted:#afafb8;--tile:clamp(220px,28svh,296px);
 }
 .h-heading {margin-bottom:clamp(20px,3svh,34px)}
 .h-row,.h-tools,.h-tabs,.h-tabs button,.h-badge,.h-sync,.h-label,.h-switch,.h-device,.h-ident,.h-chart h2 button,.h-icon,.h-total,.h-stage-list p,.h-checks label {
@@ -39,7 +39,7 @@
 .h-label {font-weight:580;letter-spacing:-.032em;font-size:clamp(14px,1.14vw,19px);width:100%;text-align:left}
 .h-label svg:first-child,.h-row>svg,.h-chart h2 svg {color:var(--accent)}
 .h-label svg:last-child {margin-left:auto;color:#919197}
-.health-view strong:where(:not(.body-model *)) {display:block;font-weight:620;letter-spacing:-.055em;font-size:clamp(30px,2.65vw,36px);line-height:1.12}
+.health-view strong:where(:not(.body-model *)) {display:block;font-weight:620;letter-spacing:-.055em;font-size:clamp(34px,3.2vw,56px);line-height:1.12}
 .health-view strong:where(:not(.body-model *)) small {font-size:.47em;font-weight:490;letter-spacing:-.02em}
 .h-gauge {
   display:grid;place-items:center;position:relative;width:clamp(112px,17svh,178px);
@@ -53,7 +53,7 @@
 .h-strain circle:nth-child(3) {stroke:#141417;stroke-width:15;r:60;stroke-dasharray:.56 2.44}
 .h-strain strong {font-size:clamp(23px,3.45svh,38px)}
 .h-sleep-value {width:88%}
-.h-sleep-value strong {font-size:clamp(36px,3.4vw,48px)}
+.h-sleep-value strong {font-size:clamp(42px,4.1vw,74px)}
 .h-stage-bar {display:flex;gap:4px;height:11px;border-radius:6px;overflow:hidden;background:#ffffff08;margin-top:20px}
 .h-stage-bar i {border-radius:3px}
 [data-stage="0"] {background:#fff}
@@ -64,7 +64,7 @@
 .h-mass strong {margin-bottom:14px}
 .h-mass p {margin-top:6px}
 .h-mass b {color:white;font-weight:540;margin-left:4px}
-.h-chart,.h-devices,.h-distribution {min-height:clamp(260px,30svh,320px);display:flex;flex-direction:column}
+.h-chart,.h-devices,.h-distribution {min-height:clamp(282px,35svh,395px);display:flex;flex-direction:column}
 .h-chart h2 svg {margin-top:2px}
 .h-total {margin-top:9px;align-items:baseline;gap:6px}
 .h-total b {font-size:clamp(24px,2.1vw,37px);font-weight:600;letter-spacing:-.043em;color:white}
@@ -103,14 +103,12 @@
 .h-modal input {min-width:0}
 .h-night {display:flex;flex-direction:column;justify-content:center}
 .h-night .h-row {margin-bottom:auto}
-.h-night strong {margin:18px 0 5px}
-.h-night .h-stage-bar {margin:20px 0 15px;height:18px;border-radius:10px}
+.h-night strong {margin:30px 0 6px}
+.h-night .h-stage-bar {margin:32px 0 21px;height:24px;border-radius:10px}
 .h-stage-list {display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .h-stage-list i {width:9px;height:9px;border-radius:50%}
 .h-stage-list b,.h-recommend b {display:block;margin-top:5px;font-size:clamp(17px,1.5vw,24px);font-weight:570;letter-spacing:-.035em}
 .h-recommend {text-align:center}
-.h-recommend .h-gauge {width:clamp(108px,14svh,132px)}
-.h-recommend .h-gauge strong {font-size:32px}
 .h-recommend p {margin:6px auto 0;max-width:360px}
 .h-vitals strong {margin-top:28px}
 @media(max-width:1150px){

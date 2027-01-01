@@ -121,6 +121,22 @@
   font-weight:570;background:linear-gradient(120deg,var(--tinted),#ffffff03);
 }
 .duration-chips button {flex:1;justify-content:center;min-height:38px}
+.app dialog:has(.goal-editor) {width:min(540px,95vw)}
+.goal-editor {grid-template-columns:minmax(0,1fr);gap:16px}
+.goal-preview {
+  position:relative;display:grid;gap:5px;padding:16px 20px;
+  border-radius:18px;border:1px solid var(--edge);font-size:13px;color:#ebebef;
+  background:radial-gradient(circle at 92% 50%,var(--tinted),transparent 35%),linear-gradient(115deg,var(--tinted),#ffffff03);
+}
+.goal-preview strong {font-size:clamp(25px,6vw,42px);color:white;transform-origin:left center}
+.goal-preview svg {position:absolute;top:50%;right:20px;translate:0 -50%;color:var(--color-orange);filter:drop-shadow(0 0 10px var(--edge))}
+.goal-remove {color:#ff9a99;font-size:13px;min-height:30px}
+@media(max-width:480px){
+  .app dialog:has(.goal-editor)>div {padding:18px 12px}
+  .app .goal-editor .editor-switch.glass-switch button {padding-inline:6px;white-space:normal;line-height:1.14;font-size:12px;text-wrap:balance}
+  .goal-editor input {font-size:16px}
+  .goal-editor .duration-chips button {font-size:12px}
+}
 .app dialog[open] .workout-numbers label.hero-number {padding:12px 14px;min-width:0}
 .workout-numbers .hero-number>span {flex-direction:row-reverse;gap:5px}
 .workout-numbers .hero-number b {font-size:16px}

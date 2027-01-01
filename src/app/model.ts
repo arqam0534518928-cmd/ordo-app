@@ -14,7 +14,7 @@ export type Day = {
 };
 export type Preferences = {
   currency?: import("./finance/Currency").Currency;
-  event?: {name:string;date:string};
+  event?: {name:string;date:string;kind?:"Race"|"Weight Goal"|"Strength PR"|"Custom"};
   theme?: "volcano" | "nature";
   muted?: boolean;
   samplesCleared?: boolean;
