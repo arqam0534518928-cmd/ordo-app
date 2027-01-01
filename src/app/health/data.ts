@@ -7,14 +7,15 @@ export type Group = typeof groups[number];
 export type Performance = Partial<Record<"np"|"watts"|"maxWatts"|"cadence"|"ftp"|"intensity"|"tss"|"sets"|"reps"|"weight"|"seconds",number>>;
 export type Minute = {hr:Vital;power:Vital};
 export type Telemetry = {
+  route?:[number,number][];
   metrics:Performance; minutes:Minute[];
   hrSeconds:Record<number,number>; powerSeconds:Record<number,number>;
 };
-export type Trend = {wake:string;hrv:Vital;rhr:Vital;recovery:Vital};
+export type Trend = {wake:string;hrv:Vital;rhr:Vital;recovery:Vital;sleep?:Vital;debt?:Vital};
 export type Session = {
   id:string; start:string; name:string; sport:string; minutes:number;
   km:number|null; speed:number|null; bpm:number|null; kcal:number|null;
-  source:"Wahoo"|"Manual"|"Demo"; targets:Group[];
+  source:"Wahoo"|"WHOOP"|"Manual"|"Demo"; targets:Group[];
   metrics?:Performance;
 };
 export type Vital = number | null;
@@ -22,6 +23,7 @@ export type Vitals = {
   wake:string|null; recovery:Vital; strain:Vital; workout:Vital; performance:Vital;
   hrv:Vital; rhr:Vital; respiration:Vital; stages:number[]|null;
   debt?:Vital; consistency?:Vital; trend?:Trend[]; asleepMinutes?:Vital;
+  activities?:Session[];
 };
 export type Snapshot = {
   devices:Record<Integration,Device>; demo:boolean; vitals:Vitals; sessions:Session[]; nextPage?:number;
@@ -32,7 +34,7 @@ export const empty:Vitals = {wake:null,recovery:null,strain:null,workout:null,pe
 
 export function preview(now:Date) {
   const rows:[number,string,string,number,number,number,number,Group[]][] = [
-    [0,"Morning ride","Cycling",54,24.6,143,538,["Legs","Core"]],
+    [0,"Morning run","Running",50,9.9,143,538,["Legs","Core"]],
     [1,"Push day","Strength",42,0,122,268,["Chest","Shoulders","Arms"]],
     [2,"Tempo run","Running",48,9.1,158,625,["Legs","Core"]],
     [3,"Evening walk","Walking",26,2.2,96,104,["Legs"]],
@@ -48,12 +50,14 @@ export function preview(now:Date) {
     return {id:"demo-"+ago,start:date.toISOString(),name,sport,minutes,km:km||null,
       speed:km?km*60/minutes:null,bpm,kcal,targets,source:"Demo"};
   });
-  const vitals:Vitals={wake:now.toISOString(),recovery:86,strain:12.8,workout:10.4,performance:92,
-    hrv:78,rhr:52,respiration:14.6,stages:[24,244,114,104],debt:76,consistency:88,
-    trend:[60,66,57,72,68,74,78].map((hrv,i)=>{
+  const vitals:Vitals={wake:now.toISOString(),recovery:84,strain:12.8,workout:10.4,performance:92,
+    hrv:78,rhr:52,respiration:14.6,stages:[24,256,114,104],debt:76,consistency:88,
+    trend:[65,59,70,66,63,74,76,60,66,57,72,68,74,78].map((hrv,i)=>{
       const wake=new Date(now);
-      wake.setDate(wake.getDate()+i-6);
-      return {wake:wake.toISOString(),hrv,rhr:[57,54,60,55,56,53,52][i],recovery:[59,73,44,79,65,82,86][i]};
+      wake.setDate(wake.getDate()+i-13);
+      return {wake:wake.toISOString(),hrv,rhr:[57,54,60,55,56,53,52][i%7],
+        recovery:[68,53,77,62,49,86,74,59,73,44,79,65,82,84][i],
+        sleep:i===13?474:395+i*6,debt:i===13?76:108-i*3};
     })};
   return {sessions,vitals};
 }

@@ -1,8 +1,11 @@
 import { dateKey, offsetDate, storedDay, type Day } from "../model";
 
 export type Kind = "Expense" | "Income" | "Savings";
-// Monetary amounts in Finance are integer cents. The original Today widget uses dollars.
-export type Transaction = { id: string; kind: Kind; amount: number; category: string; goal?: string };
+// USD cents remain the accounting unit. Keep fractional cents on conversion,
+// rounding only at display time. Original amounts are integer minor units.
+export const precise=(amount:number)=>Math.round(amount*1e6)/1e6;
+export type Transaction = { id: string; kind: Kind; amount: number; category: string; goal?: string;
+  original?:{currency:import("./Currency").Currency;amount:number;rate:number;date:string} };
 export type Entry = Transaction & { date: Date; sample?: boolean; adjustment?: boolean };
 export type Goal = { id: string; name: string; target: number; sample?: boolean };
 export type Plan = { goals: Goal[]; budgets: Record<string, number>; sampleDay?: string };
@@ -15,8 +18,6 @@ export const review = 6;
 export const noSpend = 7;
 export const monthKey = (date: Date) => date.getFullYear() + "-" + (date.getMonth()+1);
 export const cents = (amount: number) => Math.round(amount * 100);
-const dollars = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD" });
-export const money = (amount: number) => dollars.format(amount / 100).replace(/\.00$/, "");
 export const shortDate = new Intl.DateTimeFormat("en-US", { month:"short", day:"numeric" });
 export const fullDate = new Intl.DateTimeFormat("en-US", { month:"short", day:"numeric", year:"numeric" });
 export function inputDate(date: Date) {
@@ -103,9 +104,9 @@ export function summarize(records: Record<string,Day>, plan: Plan, limit: number
   for (const [key,record] of Object.entries(records)) {
     const date = calendarDate(key);
     const day = get(date);
-    let remaining = cents(record.spent || 0);
+    let remaining = precise((record.spent || 0)*100);
     const entries: Entry[] = (record.transactions ?? []).map(t=>{
-      if (t.kind==="Expense") remaining -= t.amount;
+      if (t.kind==="Expense") remaining = precise(remaining-t.amount);
       return {...t,date};
     });
     // Reflect totals entered or corrected in Today's Daily Budget without double counting.
@@ -129,7 +130,7 @@ export function summarize(records: Record<string,Day>, plan: Plan, limit: number
     balance+=day.income-day.spent-day.saved;
     if (day.entries.length) {
       day.checks[0]=true;
-      day.checks[1]=day.spent<=limit;
+      day.checks[1]=precise(day.spent)<=limit;
       if (day.saved) day.checks[4]=true;
     }
     const manual = records[key]?.financialChecks;

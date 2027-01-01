@@ -1,5 +1,6 @@
 import { ArrowLeftRight, Check, Droplets, Dumbbell, Ellipsis, Flame, MoonStar, NotebookPen, Pencil, Plus, Undo2, Wallet, X } from "lucide-react";
 import Cup from "./Cup";
+import { useCurrency } from "./finance/Currency";
 import type { Day, Module, Preferences } from "./model";
 import type { useHealth } from "./health/useHealth";
 import { asleep } from "./health/data";
@@ -107,12 +108,12 @@ function Nutrient({label, value, goal, unit}: {label: string; value: number; goa
   </span>;
 }
 
-const money = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD", minimumFractionDigits:0, maximumFractionDigits:2});
 function Budget({spent, limit}: {spent: number; limit: number}) {
-  const left = Math.round((limit - spent) * 100) / 100;
+  const {money}=useCurrency();
+  const left = limit - spent;
   return <>
-    <span className="budget-left"><strong>{money.format(Math.abs(left))}</strong> {left < 0 ? "over budget" : "left"}</span>
-    <span>{money.format(spent)} of {money.format(limit)} spent<Meter value={spent} goal={limit}/></span>
+    <span className="budget-left"><strong>{money(Math.abs(left)*100)}</strong> {left < 0 ? "over budget" : "left"}</span>
+    <span>{money(spent*100)} of {money(limit*100)} spent<Meter value={spent} goal={limit}/></span>
   </>;
 }
 

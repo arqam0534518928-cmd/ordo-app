@@ -5,7 +5,8 @@ import gsap from "gsap";
 import { Bike, CalendarDays, Check, ChevronRight, Copy, Droplets, Flame, Gauge, KeyRound, Scale, Target, Wallet, Watch, Zap } from "lucide-react";
 import { SampleBadge } from "./Samples";
 import type { Device, Snapshot } from "./health/data";
-import { cents, loadPlan, monthKey, planKey, readHistory } from "./finance/ledger";
+import { loadPlan, monthKey, planKey, readHistory } from "./finance/ledger";
+import { CurrencyPicker, useCurrency } from "./finance/Currency";
 import { preferenceKey, read, type Preferences } from "./model";
 import { CloudSettings } from "./sync/Cloud";
 import { watchRecords, writeRecord } from "./sync/storage";
@@ -111,6 +112,7 @@ function Connection({provider,status,refresh,locking,lock}:{
 }
 
 export default function Settings({date,prefs,configure,commands}:Props){
+  const {code,display,store,rates}=useCurrency();
   const [devices,setDevices]=useState<Snapshot["devices"]>();
   const [revision,setRevision]=useState(0);
   const [locking,lock]=useState(false);
@@ -139,7 +141,7 @@ export default function Settings({date,prefs,configure,commands}:Props){
   function budget(value:number){
     try{
       const plan=loadPlan(date,readHistory());
-      plan.budgets[month]=cents(value);
+      plan.budgets[month]=store(value);
       writeRecord(planKey,plan);
       setMonthly(plan.budgets[month]);setError("");
     }catch{setError("Unable to save the monthly budget.");}
@@ -167,10 +169,11 @@ export default function Settings({date,prefs,configure,commands}:Props){
       </section></div>
       <div className="settings-tile"><section className="card">
         <h2><Wallet/>Budget</h2>
+        <CurrencyPicker/>
         <label className="setting-value">Monthly budget<input type="number" name="monthly" min="0" max="999999999" step=".01" required
-          key={month} defaultValue={monthly==null?+fallback.toFixed(2):monthly/100} onChange={e=>{if(e.target.validity.valid)budget(e.target.valueAsNumber);}}/><span>USD</span></label>
+          key={month+code+rates.date} defaultValue={display(monthly??fallback*100)} onChange={e=>{if(e.target.validity.valid)budget(e.target.valueAsNumber);}}/><span>{code}</span></label>
         <label className="setting-value">Daily budget<input type="number" name="budget" min="0" max="999999999" step=".01" required
-          defaultValue={prefs.budget} onChange={e=>{if(e.target.validity.valid)configure({budget:e.target.valueAsNumber});}}/><span>USD</span></label>
+          key={code+rates.date} defaultValue={display(prefs.budget*100)} onChange={e=>{if(e.target.validity.valid)configure({budget:store(e.target.valueAsNumber)/100});}}/><span>{code}</span></label>
         <p>Monthly limit for {date.toLocaleDateString("en-US",{month:"long",year:"numeric"})}. Daily limit applies to Today.</p>
       </section></div>
       <div className="settings-tile"><section className="card">

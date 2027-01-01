@@ -10,10 +10,11 @@ import { Details, Discipline, Habits, Weekly } from "./Grids";
 import { Editor, type EditorMode } from "./Editor";
 import { Counter, useFinanceMotion } from "./motion";
 import { useDock } from "../motion";
+import { CurrencyPicker, formatMoney, useCurrency } from "./Currency";
 import { CardSummary, VirtualCard } from "./VirtualCard";
 import { BalanceChart, FlowChart, Spending } from "./Charts";
 import {
-  cents, closingBalances, loadPlan, money, monthKey, noSpend, planKey, readHistory, shortDate, summarize,
+  precise, closingBalances, loadPlan, monthKey, noSpend, planKey, readHistory, shortDate, summarize,
   type Goal, type Ledger, type Plan, type Transaction,
 } from "./ledger";
 import "./finance.css";
@@ -43,6 +44,7 @@ function Trend({ledger,date}:{ledger:Ledger;date:Date}) {
 }
 
 function Goals({goals,ledger,open}:{goals:Goal[];ledger:Ledger;open:(mode:EditorMode)=>void}) {
+  const {money}=useCurrency();
   return <section className="f-tile f-goals"><div className="card">
     <div className="f-row"><h2><Target/>Financial goals</h2>
       <button className="f-link" onClick={()=>open("Add goal")}><Plus/>Add goal</button></div>
@@ -50,7 +52,7 @@ function Goals({goals,ledger,open}:{goals:Goal[];ledger:Ledger;open:(mode:Editor
       {!goals.length && <button className="f-empty" onClick={()=>open("Add goal")}><GoalIcon/>Set your first savings goal</button>}
       {goals.map(goal=>{
         const saved=ledger.totals.get(goal.id)??0;
-        const percent=Math.min(saved/goal.target*100,100);
+        const percent=Math.min(precise(saved)/goal.target*100,100);
         const Icon=goal.id==="example-0"?ShieldCheck:goal.id==="example-1"?Dumbbell:goal.id==="example-2"?TrendingUp:PiggyBank;
         return <div key={goal.id} className="f-goal">
           <span className="f-symbol"><Icon/></span>
@@ -68,6 +70,7 @@ function Goals({goals,ledger,open}:{goals:Goal[];ledger:Ledger;open:(mode:Editor
 }
 
 function Transactions({ledger,date,add}:{ledger:Ledger;date:Date;add:()=>void}) {
+  const {money,code}=useCurrency();
   const [full,setFull]=useState(false);
   return <section className="f-tile f-transactions"><div className="card">
     <div className="f-row"><h2><History/>Transactions</h2>
@@ -84,7 +87,9 @@ function Transactions({ledger,date,add}:{ledger:Ledger;date:Date;add:()=>void}) 
         const amount=t.kind==="Income"?t.amount:-t.amount;
         return <div className="f-entry" key={t.id} title={t.sample?"Sample transaction":t.category}>
           <span className="f-symbol"><Icon/></span>
-          <div><b dir="auto">{t.category}</b><small>{t.kind} · {dateKey(date)===dateKey(t.date)?"Today":shortDate.format(t.date)}</small></div>
+          <div><b dir="auto">{t.category}</b><small>{t.kind} · {dateKey(date)===dateKey(t.date)?"Today":shortDate.format(t.date)}
+            {t.original && (t.original.currency!==code||formatMoney(t.original.amount,code)!==money(t.amount)) &&
+              " · "+formatMoney(t.original.amount,t.original.currency)}</small></div>
           <strong data-in={amount>0}>{amount>0?"+":""}{money(amount)}</strong>
         </div>;
       })}
@@ -93,6 +98,7 @@ function Transactions({ledger,date,add}:{ledger:Ledger;date:Date;add:()=>void}) 
 }
 
 export default function Finance({date,paused,dailyBudget,days,changeDay,quick,consumed}:Props) {
+  const {money}=useCurrency();
   const [tab,setTab]=useState<typeof tabs[number]>("Overview");
   const root=useFinanceMotion(paused,tab);
   const navigation=useDock(tab,true,paused);
@@ -127,14 +133,14 @@ export default function Finance({date,paused,dailyBudget,days,changeDay,quick,co
     try{writeRecord(planKey,next);setNotice("");}
     catch{setNotice("Storage unavailable. Changes to goals and budgets are temporary.");}
   }
-  const ledger=useMemo(()=>summarize(records,plan,cents(dailyBudget)),[records,plan,dailyBudget]);
+  const ledger=useMemo(()=>summarize(records,plan,precise(dailyBudget*100)),[records,plan,dailyBudget]);
   const week=weekDates(offsetDate(date,offset*7));
   const chart={week,ledger,today:date};
   const weekSpend=weekDates(date).map(d=>ledger.day(d).spent);
   const monthly=monthKey(date);
   const monthDates=Array.from({length:new Date(date.getFullYear(),date.getMonth()+1,0).getDate()},(_,i)=>
     new Date(date.getFullYear(),date.getMonth(),i+1,12));
-  const budget=plan.budgets[monthly]??cents(dailyBudget)*monthDates.length;
+  const budget=plan.budgets[monthly]??precise(dailyBudget*100)*monthDates.length;
   const activity=monthDates.map(ledger.day);
   const card={balance:ledger.balance,budget,month:monthLabel.format(date),
     spent:activity.reduce((sum,d)=>sum+d.spent,0),
@@ -160,7 +166,7 @@ export default function Finance({date,paused,dailyBudget,days,changeDay,quick,co
   function record(d:Date,t:Transaction){
     const day=records[dateKey(d)];
     changeDay(d,{transactions:[t,...(day?.transactions??[])],
-      spent:(cents(day?.spent??0)+(t.kind==="Expense"?t.amount:0))/100});
+      spent:precise((day?.spent??0)*100+(t.kind==="Expense"?t.amount:0))/100});
     setOffset(Math.round((+weekDates(d)[0]-+weekDates(date)[0])/604800000));
   }
   return <div className="finance-view" ref={root}>
@@ -180,6 +186,7 @@ export default function Finance({date,paused,dailyBudget,days,changeDay,quick,co
         <button className="f-primary" onClick={()=>open("Add transaction")}><Plus size={18}/>Add Transaction</button>
       </div>
     </header>
+    <CurrencyPicker/>
     {notice && <p role="status">{notice}</p>}
     {tab==="Budgets" && <div className="f-stats">
       {stats.map(({title,icon:Icon,value,sub,art},i)=>{

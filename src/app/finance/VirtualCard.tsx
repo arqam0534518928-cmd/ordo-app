@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Wifi, Rotate3d, Wallet, Pencil } from "lucide-react";
-import { money } from "./ledger";
+import { useCurrency } from "./Currency";
 import { Counter } from "./motion";
 
 type CardData = { balance:number; budget:number; spent:number; saved:number; income:number; month:string };
@@ -14,6 +14,7 @@ function Contours() {
 
 export function VirtualCard({data,paused}:{data:CardData;paused:boolean}) {
   const [flipped,flip]=useState(false);
+  const {money}=useCurrency();
   const {balance,budget,month,saved,spent}=data;
   return <section className="f-tile virtual-stage">
     <button type="button" className="virtual-card" aria-pressed={flipped}
@@ -53,6 +54,7 @@ export function VirtualCard({data,paused}:{data:CardData;paused:boolean}) {
 
 export function CardSummary({data,edit}:{data:CardData;edit:()=>void}) {
   const {month,budget,spent,income,saved}=data;
+  const {money}=useCurrency();
   return <section className="f-tile"><div className="card wallet-summary">
     <div className="f-row"><h2><Wallet/>{month} activity</h2>
       <button className="f-link" onClick={edit}><Pencil/>Edit limit</button>

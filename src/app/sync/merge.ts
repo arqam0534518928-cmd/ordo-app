@@ -51,7 +51,7 @@ function mergeDay(base: Day | undefined, local: Day, remote: Day) {
   day.tasks = items(base?.tasks, local.tasks, remote.tasks, taskId, initial);
   if (local.transactions || remote.transactions) {
     day.transactions = items(base?.transactions, local.transactions, remote.transactions, byId, initial);
-    const adjustment = (d: Day) => Math.round(d.spent * 100) - expenses(d.transactions);
+    const adjustment = (d: Day) => Math.round((d.spent * 100 - expenses(d.transactions))*1e6)/1e6;
     const manual = adjustment(local) === (base ? adjustment(base) : 0) || (initial && adjustment(remote))
       ? adjustment(remote) : adjustment(local);
     day.spent = (manual + expenses(day.transactions)) / 100;

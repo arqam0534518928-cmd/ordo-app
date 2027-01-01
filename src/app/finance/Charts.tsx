@@ -1,15 +1,16 @@
 import { useMemo, useState } from "react";
 import { ChartNoAxesCombined, ArrowDownUp, ChartPie } from "lucide-react";
 import { offsetDate, weekDates } from "../model";
-import { closingBalances, money, monthKey, shortDate, fullDate, type Ledger } from "./ledger";
+import { closingBalances, monthKey, shortDate, fullDate, type Ledger } from "./ledger";
+import { useCurrency } from "./Currency";
 
 type Props = { date:Date; ledger:Ledger };
 const month = new Intl.DateTimeFormat("en-US",{month:"short"});
-const compact = new Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:1,style:"currency",currency:"USD"});
 
 function Axis({min,max}:{min:number;max:number}) {
   const values=Array.from({length:5},(_,i)=>Math.round(max-(max-min)*i/4));
-  const labels=values.map(value=>compact.format(value/100));
+  const {money,compact}=useCurrency();
+  const labels=values.map(compact);
   const exact=max-min<400 || new Set(labels).size!==labels.length;
   return <div className="cash-axis" aria-hidden>
     {values.map((value,i)=><span key={i}>{exact?money(value):labels[i]}</span>)}
@@ -35,6 +36,7 @@ function balanceSeries(date:Date,ledger:Ledger,range:number) {
 }
 
 export function BalanceChart({date,ledger}:Props) {
+  const {money}=useCurrency();
   const [range,setRange]=useState(30);
   const [cursor,setCursor]=useState<number|null>(null);
   const {points,path,coords,min,max}=useMemo(()=>balanceSeries(date,ledger,range),[date,ledger,range]);
@@ -73,7 +75,7 @@ export function BalanceChart({date,ledger}:Props) {
   </div></section>;
 }
 
-function cashFlow(date:Date,ledger:Ledger,weekly:boolean) {
+function cashFlow(date:Date,ledger:Ledger,weekly:boolean,money:(value:number)=>string) {
   const monday=weekDates(date)[0];
   return Array.from({length:6},(_,i)=>{
     const start=weekly?offsetDate(monday,(i-5)*7):new Date(date.getFullYear(),date.getMonth()+i-5,1,12);
@@ -91,7 +93,8 @@ function cashFlow(date:Date,ledger:Ledger,weekly:boolean) {
 
 export function FlowChart({date,ledger}:Props) {
   const [weekly,setWeekly]=useState(false);
-  const groups=useMemo(()=>cashFlow(date,ledger,weekly),[date,ledger,weekly]);
+  const {money}=useCurrency();
+  const groups=useMemo(()=>cashFlow(date,ledger,weekly,money),[date,ledger,weekly,money]);
   const peak=Math.max(1,...groups.flatMap(g=>[g.income,g.spent]));
   const unit=Math.max(1,10**Math.floor(Math.log10(peak/4)));
   const max=Math.ceil(peak/(4*unit))*4*unit;
@@ -115,6 +118,7 @@ export function FlowChart({date,ledger}:Props) {
 }
 
 export function Spending({date,ledger}:Props) {
+  const {money}=useCurrency();
   const amounts=new Map<string,number>();
   for(const entry of ledger.entries) {
     if(entry.kind==="Expense" && monthKey(entry.date)===monthKey(date)){

@@ -7,6 +7,16 @@ export function decodeFit(bytes:Uint8Array):Telemetry {
   const {messages,errors}=decoder.read();
   if(errors.length)throw Error("Unreadable recording");
   const records=messages.recordMesgs??[];
+  const coordinates:[number,number][]=[];
+  const degrees=180/2**31;
+  for(const r of records){
+    if(r.positionLat==null||r.positionLong==null)continue;
+    const lat=r.positionLat*degrees,lon=r.positionLong*degrees;
+    if(Math.abs(lat)<=90&&Math.abs(lon)<=180&&(lat!==0||lon!==0))coordinates.push([lat,lon]);
+  }
+  // Preserve both endpoints without shipping a multi-hour, per-second trace.
+  const route=coordinates.length<=900?coordinates:Array.from({length:900},(_,i)=>
+    coordinates[Math.round(i*(coordinates.length-1)/899)]);
   const summary=messages.sessionMesgs?.[0];
   const metrics:Performance={
     seconds:summary?.totalTimerTime,ftp:summary?.thresholdPower,watts:summary?.avgPower,
@@ -57,5 +67,5 @@ export function decodeFit(bytes:Uint8Array):Telemetry {
     const b=bins[i];
     return {hr:b?.h?Math.round(b.hr/b.h):null,power:b?.p?Math.round(b.power/b.p):null};
   });
-  return {metrics,minutes,hrSeconds,powerSeconds};
+  return {metrics,minutes,hrSeconds,powerSeconds,route};
 }

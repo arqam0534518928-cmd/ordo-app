@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { createPortal } from "react-dom";
 import { ChartColumn, ChevronLeft, ChevronRight, Grid3X3, ListChecks } from "lucide-react";
 import { dateKey, offsetDate, weekDates } from "../model";
-import { fullDate, habits, level, money, review, shortDate, type Ledger } from "./ledger";
+import { fullDate, habits, level, review, shortDate, type Ledger } from "./ledger";
+import { useCurrency } from "./Currency";
 
 const weekdays=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const monthNames=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -81,6 +82,7 @@ export function Habits({week,ledger,today,toggle}:ChartProps & {toggle:Toggle}){
 }
 
 export function Weekly({week,ledger,today}:ChartProps) {
+  const {money,compact,display}=useCurrency();
   const [saved,setSaved]=useState(false);
   const amounts=week.map(d=>ledger.day(d)[saved?"saved":"spent"]);
   const max=Math.max(1,...amounts);
@@ -100,7 +102,7 @@ export function Weekly({week,ledger,today}:ChartProps) {
             <div className="f-rail">
               <div className="f-bar" style={phase(i)}>
                 <div className="f-height" style={{height:pct(value/max)}}>
-                  <span>{value>=100000 ? "$"+(value/100000).toFixed(1)+"k":money(value)}</span>
+                  <span>{display(value)>=1000 ? compact(value):money(value)}</span>
                   <button className="f-cell f-shine" data-empty={value===0} data-detail={detail} aria-label={detail}><i/></button>
                 </div>
               </div>
@@ -114,6 +116,7 @@ export function Weekly({week,ledger,today}:ChartProps) {
 }
 
 export function Discipline({today,ledger,toggle}:{today:Date;ledger:Ledger;toggle:Toggle}) {
+  const {money}=useCurrency();
   return <YearGrid today={today} title="Financial discipline" unit="of saving" describe={d=>{
     const day=ledger.day(d);
     const detail=money(day.saved)+" saved · "+day.checks.filter(Boolean).length+

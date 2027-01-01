@@ -7,11 +7,14 @@ export type Day = {
   tasks: Task[]; water: number[]; note: string; spent: number; personalTasks?: boolean;
   transactions?: import("./finance/ledger").Transaction[];
   financialChecks?: Record<string, boolean>;
+  trainingChecks?: boolean[];
   sampleWater?: number;
   waterIds?: string[];
   sleepMinutes?: number; recovery?: number; calories?: number; protein?: number;
 };
 export type Preferences = {
+  currency?: import("./finance/Currency").Currency;
+  event?: {name:string;date:string};
   theme?: "volcano" | "nature";
   muted?: boolean;
   samplesCleared?: boolean;

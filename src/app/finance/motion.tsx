@@ -1,6 +1,6 @@
 import gsap from "gsap";
 import { useLayoutEffect, useRef } from "react";
-import { money } from "./ledger";
+import { useCurrency } from "./Currency";
 import { revealCells, revealYear } from "../motion";
 
 export function useFinanceMotion(paused:boolean,tab:string) {
@@ -8,7 +8,7 @@ export function useFinanceMotion(paused:boolean,tab:string) {
   useLayoutEffect(()=>{
     if(paused)return;
     const ctx=gsap.context(()=>{
-      gsap.from(".f-heading > *",{duration:.78,ease:"power3.out",autoAlpha:0,y:25,stagger:.08,
+      gsap.from(".f-heading > *, .finance-view > .fx-picker",{duration:.78,ease:"power3.out",autoAlpha:0,y:25,stagger:.08,
         clearProps:"opacity,visibility,transform"});
     },root);
     return ()=>ctx.revert();
@@ -34,6 +34,7 @@ export function useFinanceMotion(paused:boolean,tab:string) {
 }
 
 export function Counter({value,days=false,paused}:{value:number;days?:boolean;paused:boolean}) {
+  const {money}=useCurrency();
   const ref=useRef<HTMLSpanElement>(null);
   const count=useRef({value:0});
   const mounted=useRef(false);
@@ -41,8 +42,7 @@ export function Counter({value,days=false,paused}:{value:number;days?:boolean;pa
     const el=ref.current!;
     const target=count.current;
     function paint() {
-      const amount=Math.round(target.value);
-      el.textContent=days ? String(amount) : money(amount);
+      el.textContent=days ? String(Math.round(target.value)) : money(target.value);
     }
     const first=!mounted.current;
     if(paused || value===target.value) {
@@ -54,6 +54,6 @@ export function Counter({value,days=false,paused}:{value:number;days?:boolean;pa
     const tween=gsap.to(target,{value,delay:first ? .35:0,duration:first ? 1.25:.46,ease:"power3.out",
       onUpdate:paint,onComplete:()=>{mounted.current=true;}});
     return ()=>{tween.kill();};
-  },[value,days,paused]);
+  },[value,days,paused,money]);
   return <span ref={ref}/>;
 }

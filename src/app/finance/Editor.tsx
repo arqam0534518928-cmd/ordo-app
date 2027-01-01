@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
-import { calendarDate, cents, inputDate, money, type Goal, type Kind, type Transaction } from "./ledger";
+import { calendarDate, cents, inputDate, precise, type Goal, type Kind, type Transaction } from "./ledger";
+import { CurrencyButtons, symbols, useCurrency } from "./Currency";
 
 export type EditorMode = "Add transaction" | "Add goal" | "Monthly budget" | Goal;
 type Props = {
@@ -15,6 +16,10 @@ export function Editor({mode,date,budget,remaining,close,setBudget,addGoal,recor
   const goal=typeof mode==="object"?mode:null;
   const title=goal ? "Deposit to "+goal.name : String(mode);
   const monthly=mode==="Monthly budget";
+  const {code,money,rates,display,store,quote}=useCurrency();
+  const [source,setSource]=useState(code);
+  const [entered,setEntered]=useState(0);
+  const maximum=goal?Math.max(.01,display(remaining)):999999999.99;
   useLayoutEffect(()=>{
     const el=dialog.current!;
     el.showModal();
@@ -23,12 +28,14 @@ export function Editor({mode,date,budget,remaining,close,setBudget,addGoal,recor
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields=new FormData(event.currentTarget);
-    const amount=cents(Number(fields.get("amount")));
+    const value=Number(fields.get("amount"));
+    const amount=goal&&value===maximum?precise(remaining):store(value,source);
     const name=String(fields.get("name")??"").trim();
     if(monthly) setBudget(amount);
     else if(mode==="Add goal") addGoal({id:crypto.randomUUID(),name,target:amount});
     else record(goal?date:calendarDate(String(fields.get("date"))),{
       id:crypto.randomUUID(),amount,kind:goal?"Savings":kind,category:goal?.name??name,goal:goal?.id,
+      original:{amount:cents(value),currency:source,rate:rates[source],date:rates.date},
     });
     close();
   }
@@ -43,10 +50,14 @@ export function Editor({mode,date,budget,remaining,close,setBudget,addGoal,recor
               onClick={()=>setKind(k)}>{k}</button>)}
           </div>}
           {mode==="Add goal" && <label>Goal name<input name="name" placeholder="Travel fund" required maxLength={44} pattern=".*\S.*"/></label>}
-          <label>{monthly?"Monthly spending limit":mode==="Add goal"?"Target":"Amount"} ($)
+          {mode==="Add transaction"&&<CurrencyButtons value={source} change={setSource} label="Transaction currency"/>}
+          <label>{monthly?"Monthly spending limit":mode==="Add goal"?"Target":"Amount"} ({symbols[source]})
             <input type="number" name="amount" inputMode="decimal" required step=".01" min={monthly?0:.01}
-              max={goal?remaining/100:999999999.99} defaultValue={monthly?budget/100:undefined} placeholder="0.00"/>
+              max={maximum} defaultValue={monthly?display(budget):undefined} placeholder="0.00"
+              onChange={e=>setEntered(e.target.valueAsNumber||0)}/>
           </label>
+          {source!==code&&<p className="fx-preview" aria-live="polite">{quote(source,code)} · {rates.date}
+            {entered>0?" · ≈ "+money(store(entered,source)):""}</p>}
           {goal && <p>{money(remaining)} left to save. This deposit moves money from your balance to this goal.</p>}
           {mode==="Add transaction" && <>
             <label>Category<input name="name" required list="f-categories" maxLength={44} pattern=".*\S.*"

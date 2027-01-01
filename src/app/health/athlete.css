@@ -1,0 +1,117 @@
+.ath-overview,.ath-sources,.ath-workout,.ath-routine {display:grid;gap:var(--gap);min-width:0}
+.ath-overview {grid-template-columns:minmax(0,1.04fr) minmax(0,1fr)}
+.ath-workout {grid-template-rows:1fr auto}
+.ath-routine,.ath-sources {grid-template-columns:repeat(2,minmax(0,1fr))}
+.athlete-card {display:flex;flex-direction:column;padding:var(--pad);min-width:0;container-type:inline-size}
+.athlete-card h2,.ath-link,.ath-baseline,.ath-empty,.ath-checks button {display:flex;align-items:center;gap:8px}
+.athlete-card h2 svg {color:var(--accent);width:20px;height:20px;flex:none}
+.ath-link,.ath-empty {font-weight:540;font-size:13px;color:var(--accent);gap:5px}
+.ath-link:hover,.ath-empty:hover {color:white}
+.ath-link svg,.ath-zoom svg {width:16px;height:16px}
+.ath-vitals {display:grid;grid-template-columns:35% 1fr;align-items:center;gap:5%;flex:1;margin-block:19px 12px}
+.ath-table>div {display:grid;grid-template-columns:1.22fr .95fr .93fr;align-items:center;gap:5px;
+  font-size:clamp(12px,2.58cqw,15px);letter-spacing:-.02em;padding:10px 0;border-bottom:var(--stroke)}
+.ath-table>div:first-child,.ath-table span:last-child,.ath-score small,.ath-baseline,.ath-caption span,
+.ath-name,.ath-numbers small,.ath-event small,.ath-source p {color:var(--muted)}
+.ath-table>div>*:not(:first-child) {text-align:right}
+.ath-table b {font-weight:590}
+.ath-table>div:first-child {padding-top:0;font-size:clamp(11px,2.4cqw,13px)}
+.ath-score {text-align:center}
+.ath-score b {font-weight:580;font-size:clamp(13px,3cqw,17px);letter-spacing:-.03em}
+.ath-score small {display:block;font-size:12px;margin-top:2px}
+.ath-ring {position:relative;display:grid;place-items:center;margin-bottom:10px}
+.ath-ring svg {width:100%;color:var(--accent);filter:drop-shadow(0 0 8px rgb(var(--accent-rgb,255 122 0)/.3))}
+.ath-ring strong {position:absolute;font-size:clamp(34px,10cqw,62px);font-weight:600;letter-spacing:-.065em;line-height:1.04}
+.ath-ring small {font-weight:480;letter-spacing:.01em;font-size:clamp(12px,2.7cqw,16px)}
+.ath-baseline {font-size:11px;cursor:help;align-self:flex-end;gap:5px}
+.ath-caption {margin:22px 0 13px;font-size:13px}
+.ath-caption b {font-weight:580}
+.ath-bars {display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:clamp(4px,1.6cqw,11px)}
+.ath-bars>div {cursor:crosshair;text-align:center}
+.ath-bars>div>div {height:clamp(67px,15cqw,112px);border-radius:6px;background:#ffffff0d;display:flex;align-items:end}
+.ath-bars i {display:block;width:100%;background:linear-gradient(var(--accent),rgb(var(--accent-rgb,255 122 0)/.47));min-height:3px;
+  border-radius:6px;transition:height .42s,filter .2s;box-shadow:inset 0 1px #ffffff30}
+.ath-bars i[data-blank=true] {background:#ffffff26;box-shadow:none}
+.ath-bars>div:is(:hover,:focus-visible) i {filter:brightness(1.33)}
+.ath-bars span {font-size:11px;color:var(--muted)}
+.ath-bars>div:last-child span {color:var(--accent)}
+.ath-name {font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:10px}
+.ath-numbers {display:flex;gap:6%;margin:4px 0 12px}
+.ath-numbers strong,.ath-source strong,.ath-event>b {font-weight:570;letter-spacing:-.045em;font-size:clamp(22px,6.3cqw,36px)}
+.ath-numbers small {font-size:13px;font-weight:520;letter-spacing:-.01em}
+.health-view .ath-last:is(:hover,[data-tilt]),.health-view .readiness:is(:hover,[data-tilt]) {transform:none}
+.ath-map {
+  flex:1;position:relative;color:var(--accent);overflow:hidden;isolation:isolate;border-radius:15px;min-height:155px;
+  background:radial-gradient(ellipse at 26% 32%,rgb(var(--accent-rgb,255 122 0)/.15),transparent 70%),
+    radial-gradient(#ffffff16 .8px,transparent 1px) 0 0/12px 12px,#09090b70;border:var(--stroke)
+}
+.ath-map>svg {position:absolute;inset:0;width:100%;height:calc(100% - 12px);cursor:crosshair;contain:paint}
+.ath-trace {filter:drop-shadow(0 0 4px rgb(var(--accent-rgb,255 122 0)/.52));animation:ath-path .9s .42s ease-out backwards}
+@keyframes ath-path {from{opacity:0;transform:translateY(6px)}}
+.ath-map>span,.ath-empty {display:flex;justify-content:center;align-items:center;flex:1}
+.ath-map>span {position:absolute;inset:0;font-size:13px;color:var(--muted)}
+.ath-zoom {position:absolute;top:7px;right:7px;border-radius:9px;background:#09090b99;color:white}
+.ath-zoom button {display:block;padding:5px}
+.ath-map input {position:absolute;bottom:2px;left:4%;width:92%;height:14px;accent-color:var(--accent);cursor:ew-resize}
+.ath-routine .athlete-card {padding:clamp(14px,1.3vw,22px);gap:8px;min-height:156px}
+.ath-routine .athlete-card h2 {font-size:clamp(15px,1.18vw,20px)}
+.ath-event>b {font-size:clamp(24px,12cqw,35px);color:var(--accent);line-height:1.16;margin-top:auto}
+.ath-event>span {font-weight:530;font-size:14px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.ath-event small {font-size:12px}
+.ath-checks h2 {margin-bottom:auto}
+.ath-checks button {font-size:13px;text-align:left;gap:9px}
+.ath-checks i {border-radius:6px;width:17px;height:17px;border:1px solid #ffffff4d;display:grid;place-items:center}
+.ath-checks [aria-pressed=true] i {background:var(--accent);color:#09090b}
+.ath-checks svg:not(h2 svg) {width:13px;height:13px;stroke-width:3}
+.ath-source {gap:30px}
+.ath-source .h-row {flex-wrap:wrap}
+.ath-source p {font-size:13px}
+.ath-source .ath-link {margin-top:10px}
+.ath-source strong {font-size:38px;display:inline}
+.ath-status {display:inline-flex;align-items:center;gap:6px;border-radius:30px;background:#ffffff0c;padding:5px 10px;font-size:12px}
+.ath-status::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.ath-status[data-live=true] {color:#65f1ae;background:#37d5821c}
+.ath-status[data-live=true]::before {box-shadow:0 0 9px currentColor}
+@container (max-width:455px){
+  .ath-vitals {grid-template-columns:31% 1fr;gap:4%}
+  .ath-table>div {gap:3px;font-size:11.5px}
+  .ath-score small {font-size:11px}
+}
+@container (max-width:370px){
+  .readiness .ath-vitals {grid-template-columns:1fr;gap:18px}
+  .ath-score {display:grid;grid-template-columns:112px auto;align-items:end;justify-content:center;text-align:left;column-gap:18px}
+  .ath-ring {grid-row:span 2;text-align:center;margin:0}
+  .ath-score>small {align-self:start}
+  .ath-score b {font-size:16px}
+  .ath-table>div {padding:7px 0;font-size:13px}
+  .ath-baseline {font-size:10px}
+  .ath-numbers {gap:4%}
+  .ath-numbers small {font-size:11px}
+}
+@container (max-width:182px){
+  .athlete-card h2 {gap:5px}
+  .ath-checks h2 svg,.ath-event h2 svg {display:none}
+}
+@media(max-width:1140px){
+  .ath-overview {grid-template-columns:minmax(0,1fr)}
+  .ath-workout {grid-template-columns:minmax(0,1fr) minmax(200px,.42fr);grid-template-rows:auto}
+  .ath-routine {grid-template-columns:minmax(0,1fr)}
+  .ath-vitals {grid-template-columns:min(32%,215px) 1fr}
+}
+@media(max-width:975px){
+  .health-view .h-tabs button {padding-inline:12px}
+}
+@media(max-width:710px){
+  .ath-workout,.ath-sources {grid-template-columns:minmax(0,1fr)}
+  .ath-routine {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .health-view .h-tabs button {padding:7px 2px;font-size:11px;line-height:1.25}
+  .athlete-card h2 {font-size:16px}
+  .athlete-card .ath-link {font-size:12px}
+  .ath-overview .athlete-card {padding:15px}
+  .ath-routine .athlete-card {padding:13px}
+}
+@media(max-width:365px){
+ .ath-routine .athlete-card h2 {font-size:13px}
+ .ath-numbers strong {font-size:19px}
+ .ath-checks button {font-size:12px}
+}

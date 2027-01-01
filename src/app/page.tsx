@@ -11,12 +11,14 @@ import gsap from "gsap";
 import Volcano from "./Volcano";
 import { DayNavigation, dayName, WeekStrip } from "./DayNavigation";
 import { useHealth } from "./health/useHealth";
+import { useCalendar } from "./health/Connections";
 import Ring from "./Ring";
 import TaskList from "./TaskList";
 import type { TaskFlight } from "./taskFlight";
 import Week from "./Week";
 import Health from "./health/Health";
 import Finance from "./finance/Finance";
+import { CurrencyProvider } from "./finance/Currency";
 import { usePlanner } from "./usePlanner";
 import { useCardMotion, useDock, usePageMotion, type View } from "./motion";
 import Slot from "./Modules";
@@ -84,6 +86,7 @@ export default function Home() {
   const [healthTab,setHealthTab] = useState("overview");
   const healthDate=body && healthTab!=="sleep"?date:displayDate;
   const health=useHealth(healthDate,body || (view==="Today" && prefs.slots.includes("Sleep")));
+  const calendar=useCalendar();
   const [quick,setQuick]=useState<"Finance"|"Body"|null>(null);
   const [commands,setCommands]=useState(false);
   const [sampleError,setSampleError]=useState(false);
@@ -115,7 +118,7 @@ export default function Home() {
       const [,tab]=location.hash.split("/");
       setPanel(null);
       visit(location.hash==="#settings"?"Settings":location.hash==="#finance"?"Finance":location.hash.startsWith("#body")?"Body":location.hash==="#week"||history.state?.ordo==="Week"?"Week":"Today",
-        ["sleep","workouts","settings"].includes(tab)?tab:"overview",true);
+        ["sleep","workouts","settings","devices"].includes(tab)?tab:"overview",true);
     };
   });
   useLayoutEffect(()=>{
@@ -168,6 +171,7 @@ export default function Home() {
   return <main ref={root} className={`app relative isolate ${ready ? "ready":""} ${paused ? "still":""}`}>
     <Volcano paused={paused} nature={nature}/>
     <UpdateCheck/>
+    <CurrencyProvider currency={prefs.currency} select={currency=>configure({currency})}>
     <Samples.Provider value={prefs.samplesCleared?null:clearSamples}>
       <Commands run={run} paused={paused} active={commands} setActive={setCommands}/>
       <nav ref={rail} className="rail" aria-label="Main navigation">
@@ -243,6 +247,9 @@ export default function Home() {
       {finance && <Finance key={String(prefs.samplesCleared)} date={date} paused={paused} dailyBudget={prefs.budget} days={days} changeDay={changeDay}
         quick={quick==="Finance"} consumed={()=>setQuick(null)}/>}
       {body && <Health date={healthDate} today={date} browse={browse} health={health} paused={paused} tab={healthTab} go={tab=>visit("Body",tab)}
+        calendar={calendar} settings={()=>visit("Settings")}
+        routine={{date,checks:days[dateKey(date)]?.trainingChecks,update:trainingChecks=>changeDay(date,{trainingChecks}),
+          event:prefs.event,save:event=>configure({event})}}
         cleared={!!prefs.samplesCleared} quick={quick==="Body"} consumed={()=>setQuick(null)}
         closeSetup={()=>{
           setHealthTab("overview");history.replaceState(history.state,"",location.pathname+"#body");
@@ -263,5 +270,6 @@ export default function Home() {
         onDelete={()=>changeDay(taskDate,{tasks:activeTasks.filter((_,i)=>index !== i)})}
         onClose={()=>setPanel(null)}/>}
     </Samples.Provider>
+    </CurrencyProvider>
   </main>;
 }

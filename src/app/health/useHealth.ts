@@ -29,7 +29,7 @@ export function useHealth(date:Date|null, enabled:boolean) {
     if(!enabled || since===null)return;
     const controller=new AbortController();
     const midnight=(n:number)=>String(offsetDate(new Date(since),n).setHours(0,0,0,0));
-    const params=new URLSearchParams({since:String(since),until:midnight(1),weekStart:midnight(-6)});
+    const params=new URLSearchParams({since:String(since),until:midnight(1),weekStart:midnight(-13)});
     setLoading(true);
     setFailed(false);
     fetch("/api/sync/health?"+params,{cache:"no-store",signal:controller.signal})

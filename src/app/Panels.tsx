@@ -3,6 +3,7 @@ import { Trash2, X } from "lucide-react";
 import gsap from "gsap";
 import { areas, defaultDuration, parseTask, type Day, type Preferences, type Task } from "./model";
 import { ModulePicker } from "./Modules";
+import { useCurrency, symbols } from "./finance/Currency";
 import "./panels.css";
 
 export type Panel = "Finance" | "Choose module" | "Edit task" | "Task options"
@@ -18,6 +19,7 @@ const labels: Partial<Record<Panel, string>> = {
 };
 
 export default function Panels({panel,slot,date,day,prefs,task,change,configure,onClose,onSave,onDelete,paused}: Props) {
+  const {display,code,store}=useCurrency();
   const ref = useRef<HTMLDialogElement>(null);
   const picker = panel === "Choose module";
   const [fullDay, setFullDay] = useState(day.sleepMinutes === 1440);
@@ -116,10 +118,13 @@ export default function Panels({panel,slot,date,day,prefs,task,change,configure,
       {panel === "Finance" && <form onSubmit={e=>{
         e.preventDefault();
         const data = new FormData(e.currentTarget);
-        change({spent:Number(data.get("spent"))}); configure({budget:Number(data.get("budget"))}); onClose();
+        const spent=Number(data.get("spent")),limit=Number(data.get("budget"));
+        if(spent!==display(day.spent*100))change({spent:store(spent)/100});
+        if(limit!==display(prefs.budget*100))configure({budget:store(limit)/100});
+        onClose();
       }}>
-        <label>Daily budget ($)<input name="budget" type="number" step=".01" min="0" required defaultValue={prefs.budget}/></label>
-        <label>Spent today ($)<input name="spent" type="number" step=".01" min="0" required defaultValue={day.spent}/></label>
+        <label>Daily budget ({symbols[code]})<input name="budget" type="number" step=".01" min="0" required defaultValue={display(prefs.budget*100)}/></label>
+        <label>Spent today ({symbols[code]})<input name="spent" type="number" step=".01" min="0" required defaultValue={display(day.spent*100)}/></label>
         <button className="primary">Save changes</button>
       </form>}
     </div>

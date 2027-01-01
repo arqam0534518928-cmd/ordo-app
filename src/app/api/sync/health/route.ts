@@ -5,8 +5,10 @@ import { empty, preview, type Session, type Snapshot, type Vitals, type WeighIn 
 type Reader=ReturnType<typeof client>;
 type RecordScore={
   id:string|number; start:string; end:string|null; nap?:boolean; sleep_id?:string; cycle_id?:number;
+  sport_name?:string;
   score_state:string;
   score?:{strain:number; recovery_score:number; hrv_rmssd_milli:number; resting_heart_rate:number;
+    average_heart_rate?:number;distance_meter?:number;kilojoule?:number;
     sleep_needed?:{need_from_sleep_debt_milli?:number}; sleep_consistency_percentage?:number;
     respiratory_rate:number; sleep_performance_percentage:number; stage_summary:Record<string,number>};
 };
@@ -14,10 +16,12 @@ function num(val:unknown, precision=0) {
   return val==null || val==="" || !Number.isFinite(Number(val)) ? null : +Number(val).toFixed(precision);
 }
 async function whoop(reader:Reader, since:number, until:number, weekStart:number):Promise<Vitals> {
+  // Older seven-day clients request only a recovery trend and today's strain.
+  const extended=since-weekStart>10*86400000;
   // WHOOP filters by sleep start. Include the night preceding the first wake date.
   const list=async(path:string)=>{
     const records:RecordScore[]=[];
-    const start=path==="activity/workout"?since:path==="cycle"?since-36*3600000:weekStart-36*3600000;
+    const start=path==="activity/workout"?(extended?weekStart:since):path==="cycle"?since-36*3600000:weekStart-36*3600000;
     const query=new URLSearchParams({limit:"25",
       start:new Date(start).toISOString(),
       end:new Date(Math.min(until,Date.now())).toISOString()});
@@ -46,13 +50,28 @@ async function whoop(reader:Reader, since:number, until:number, weekStart:number
   const stages=stageMinutes.map(Math.round);
   const asleepMinutes=Math.round(stageMinutes.slice(1).reduce((a,b)=>a+b,0));
   const workout=sessions.find(w=>inDay(w.start) && w.score_state==="SCORED");
+  const activities=sessions.flatMap<Session>(w=>{
+    if(!w.end||Date.parse(w.start)<weekStart||Date.parse(w.start)>=until)return [];
+    const minutes=Math.round((Date.parse(w.end)-Date.parse(w.start))/60000);
+    if(!Number.isFinite(minutes)||minutes<=0)return [];
+    const score=w.score_state==="SCORED"?w.score:null;
+    const sport=(w.sport_name||"Workout").replaceAll("_"," ").replace(/^./,c=>c.toUpperCase());
+    const km=score?.distance_meter?score.distance_meter/1000:null;
+    return [{id:"whoop-"+w.id,start:w.start,name:sport,sport,minutes,km,speed:km?km*60/minutes:null,
+      bpm:num(score?.average_heart_rate),kcal:score?.kilojoule!=null?num(score.kilojoule/4.184):null,
+      source:"WHOOP",targets:[]}];
+  });
   const trend=nights.flatMap(n=>{
     if(n.nap||!n.end||Date.parse(n.end)<weekStart||Date.parse(n.end)>=until)return [];
     const score=scores.find(s=>s.sleep_id===n.id && s.score_state==="SCORED")?.score;
-    return score?[{wake:n.end,hrv:num(score.hrv_rmssd_milli),rhr:num(score.resting_heart_rate),recovery:num(score.recovery_score)}]:[];
+    const sleep=n.score_state==="SCORED"?n.score:null;
+    const minutes=["light_sleep","rem_sleep","slow_wave_sleep"].reduce((sum,key)=>
+      sum+Number(sleep?.stage_summary?.["total_"+key+"_time_milli"])/60000,0);
+    return score||(extended&&sleep)?[{wake:n.end,hrv:num(score?.hrv_rmssd_milli),rhr:num(score?.resting_heart_rate),
+      recovery:num(score?.recovery_score),...(extended?{sleep:num(minutes),debt:num(Number(sleep?.sleep_needed?.need_from_sleep_debt_milli)/60000)}:{})}]:[];
   });
   return {wake:night?.end??null, recovery:num(r?.recovery_score),hrv:num(r?.hrv_rmssd_milli),
-    trend,consistency:num(sleep?.sleep_consistency_percentage),
+    trend,...(extended?{activities}:{}),consistency:num(sleep?.sleep_consistency_percentage),
     debt:num(Number(sleep?.sleep_needed?.need_from_sleep_debt_milli)/60000),
     rhr:num(r?.resting_heart_rate),respiration:num(sleep?.respiratory_rate,1),
     performance:num(sleep?.sleep_performance_percentage),
@@ -133,7 +152,7 @@ export async function GET(req:NextRequest) {
   const until=Number(params.get("until")??since+86400000);
   const weekStart=Number(params.get("weekStart")??since-6*86400000);
   if(![since,until,weekStart].every(t=>Number.isSafeInteger(t)&&Math.abs(t)<8e15)||
-    until-since<21*3600000||until-since>27*3600000||Math.abs(since-weekStart-6*86400000)>3*3600000)
+    until-since<21*3600000||until-since>27*3600000||![6,13].some(n=>Math.abs(since-weekStart-n*86400000)<=3*3600000))
     return new Response(null,{status:400,headers:noStore});
   const demo=!a.status.connected && !b.status.connected && !scale.status.connected;
   const page=Number(req.nextUrl.searchParams.get("page")??1);
