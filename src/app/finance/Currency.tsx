@@ -1,3 +1,4 @@
+import { useGlass, GlassSwitch, HeroNumber } from "../DialogGlass";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRightLeft, X } from "lucide-react";
 import { read } from "../model";
@@ -60,30 +61,31 @@ export function CurrencyProvider({currency,select,children}:{currency?:Currency;
 }
 
 export function CurrencyButtons({value,change,label}:{value:Currency;change:(code:Currency)=>void;label:string}){
-  return <div role="group" aria-label={label} className="fx-switch">{currencies.map(c=>
-    <button type="button" key={c} aria-pressed={value===c} onClick={()=>change(c)}><b>{symbols[c]}</b>{c}</button>)}</div>;
+  return <GlassSwitch index={currencies.indexOf(value)} label={label} className="fx-switch">{currencies.map(c=>
+    <button type="button" key={c} aria-pressed={value===c} onClick={()=>change(c)}><b>{symbols[c]}</b>{c}</button>)}</GlassSwitch>;
 }
 
 export function CurrencyPicker(){
   const {code,select,quote,rates,offline}=useCurrency();
   const dialog=useRef<HTMLDialogElement>(null);
+  const glass=useGlass(dialog);
   const [source,setSource]=useState(code);
   const [amount,setAmount]=useState("100");
   return <div className="fx-picker">
     <div className="fx-title">Base currency</div>
     <CurrencyButtons value={code} change={select} label="Base currency"/>
-    <button type="button" className="fx-convert" onClick={()=>{setSource(code);dialog.current?.showModal()}}>
+    <button type="button" className="fx-convert" onClick={()=>{setSource(code);glass.show()}}>
       <ArrowRightLeft size={15}/>Convert</button>
     <small>{currencies.filter(c=>c!==code).map(c=>quote(code,c)).join("  ·  ")}<span>ECB · {rates.date}{offline?" · Offline rates":""}</span></small>
-    <dialog ref={dialog} className="ordo-panel fx-dialog" aria-label="Currency converter" onClick={e=>{
-      if(e.target===dialog.current)dialog.current.close();
+    <dialog ref={dialog} onCancel={glass.cancel} className="ordo-panel fx-dialog" aria-label="Currency converter" onClick={e=>{
+      if(e.target===dialog.current)glass.close();
     }}>
       <div>
         <div className="fx-heading"><h2>Currency converter</h2>
-          <button aria-label="Close converter" onClick={()=>dialog.current?.close()}><X size={18}/></button></div>
+          <button aria-label="Close converter" onClick={()=>glass.close()}><X size={18}/></button></div>
         <CurrencyButtons value={source} change={setSource} label="Convert from"/>
-        <label>Amount ({symbols[source]})<input type="number" min="0" step=".01" inputMode="decimal"
-          value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+        <HeroNumber label="Amount" unit={symbols[source]}><input type="number" min="0" step=".01" inputMode="decimal"
+          value={amount} onChange={e=>setAmount(e.target.value)}/></HeroNumber>
         <output>{currencies.filter(c=>c!==source).map(c=><span key={c}>{c}
           <b>{amount!==""&&Number(amount)>=0?formatMoney(Number(amount)*100*rates[c]/rates[source],c):"—"}</b></span>)}</output>
         <small>Approximate · ECB · {rates.date}{offline?" · Offline rates":""}</small>

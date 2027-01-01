@@ -1,5 +1,6 @@
 "use client";
 
+import { useGlass } from "./DialogGlass";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, Dumbbell, Maximize2, Rotate3D, Ruler, SlidersHorizontal, Weight, RotateCcw, X } from "lucide-react";
 import Anatomy, { visibleMuscles, workouts, type Muscle } from "./Anatomy";
@@ -12,6 +13,7 @@ type Target = { name: string; muscles: Muscle[] };
 const standard: Target = {name:"Push Day", muscles:workouts["Push Day"]};
 export default function BodyCard({dayKey,cleared,onReading}: {dayKey:string;cleared:boolean;onReading:(item:BodyReading)=>void}) {
   const zoom = useRef<HTMLDialogElement>(null);
+  const glass=useGlass(zoom);
   const [expanded,setExpanded]=useState(false);
   const storage = "ordo:targets:"+dayKey;
   const [target,setTarget] = useState<Target>(standard);
@@ -62,7 +64,7 @@ export default function BodyCard({dayKey,cleared,onReading}: {dayKey:string;clea
     const items=[snapshot,...readings];
     persist(readingsKey,items);
     onReading(snapshot);
-    setReadings(items); setEditor(null);setGoal(null);setInput(null);
+    setReadings(items);setGoal(null);setInput(null);
   }
   function saveFat(useEstimate:boolean) {
     setInput(null);
@@ -111,7 +113,7 @@ export default function BodyCard({dayKey,cleared,onReading}: {dayKey:string;clea
         {turn}
       </div>
       {model}
-      <button className="expand mini" onClick={()=>{setExpanded(true);zoom.current?.showModal()}} aria-label="Expand muscle map" title="Expand muscle map">
+      <button className="expand mini" onClick={()=>{setExpanded(true);glass.show()}} aria-label="Expand muscle map" title="Expand muscle map">
         <Maximize2 size={16}/>
       </button>
       <div className="targets" aria-live="polite">
@@ -157,13 +159,13 @@ export default function BodyCard({dayKey,cleared,onReading}: {dayKey:string;clea
       </>}
       {temporary && <small role="status">Storage unavailable. Changes are temporary.</small>}
     </section>
-    <dialog ref={zoom} className="zoom" aria-label="Muscle map" onClose={()=>setExpanded(false)}
-      onClick={e=>{if(e.target===zoom.current) zoom.current?.close()}}>
+    <dialog ref={zoom} onCancel={glass.cancel} className="zoom" aria-label="Muscle map" onClose={()=>setExpanded(false)}
+      onClick={e=>{if(e.target===zoom.current) glass.close()}}>
       <div className="p-5">
         <div className="flex gap-4 items-center">
           <h2 className="text-lg font-semibold grow">Muscle map</h2>
           {turn}
-          <button className="mini" aria-label="Close" onClick={()=>zoom.current?.close()}><X size={20}/></button>
+          <button className="mini" aria-label="Close" onClick={()=>glass.close()}><X size={20}/></button>
         </div>
         {expanded && model}
         <div className="muscle-options">

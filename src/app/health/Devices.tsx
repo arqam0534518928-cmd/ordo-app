@@ -1,4 +1,5 @@
-import { useLayoutEffect,useRef,useState,type ReactNode } from "react";
+import { useGlass, HeroNumber } from "../DialogGlass";
+import { useRef,useState,type ReactNode } from "react";
 import { Bike, Scale, Settings2, Watch, X } from "lucide-react";
 import { measurement,type BodyReading } from "../measurements";
 import type { Provider, Snapshot } from "./data";
@@ -27,19 +28,15 @@ export function Devices({devices,reading,open}:{devices?:Snapshot["devices"];rea
   </section>;
 }
 
-export function Modal({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
+export function Modal({title,children,close:dismiss}:{title:string;children:ReactNode|((close:()=>void)=>ReactNode);close:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
-  useLayoutEffect(()=>{
-    const el=ref.current!;
-    el.showModal();
-    return ()=>el.close();
-  },[]);
-  return <dialog className="ordo-panel h-modal" ref={ref} onCancel={close} aria-labelledby="health-title"
+  const {close,cancel}=useGlass(ref,dismiss);
+  return <dialog className="ordo-panel h-modal" ref={ref} onCancel={cancel} aria-labelledby="health-title"
     onClick={e=>{if(e.target===ref.current)close()}}>
     <div className="p-6">
       <div className="h-row mb-5"><h2 className="text-xl font-semibold" id="health-title">{title}</h2>
         <button className="mini" aria-label="Close" onClick={close}><X size={19}/></button></div>
-      {children}
+      {typeof children==="function"?children(close):children}
     </div>
   </dialog>;
 }
@@ -92,10 +89,10 @@ export function ScaleForm({reading,save}:{reading:BodyReading|null;save:(reading
     save({...measurement(Number(f.get("height")),weight,new Date().toISOString()),source:"fitdays",
       profile:current?.profile,bodyFatPercent:fat,muscleMassKg:muscle,fatSource:"manual"});
   }}>
+    <HeroNumber label="Weight" unit="kg"><input type="number" name="weight" min="1" max="400" step=".01" required defaultValue={current?.weightKg}/></HeroNumber>
     <p>Enter your Fitdays values to update Body and Today. For a Withings scale, connect your account in Settings.</p>
     <div className="paired-fields">
       <label>Height (cm)<input type="number" name="height" min="35" max="260" step=".1" required defaultValue={current?.heightCm}/></label>
-      <label>Weight (kg)<input type="number" name="weight" min="1" max="400" step=".01" required defaultValue={current?.weightKg}/></label>
       <label>Body fat (%)<input type="number" name="fat" min=".1" max="99.9" step=".1" required defaultValue={current?.bodyFatPercent??""}/></label>
       <label>Muscle (kg)<input type="number" name="muscle" min=".1" max="400" step=".01" required defaultValue={current?.muscleMassKg??""}/></label>
     </div>

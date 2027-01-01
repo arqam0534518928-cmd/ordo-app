@@ -27,6 +27,7 @@ import { clock, dateKey, parseTask, recordId, weekDates, type Day, type Task } f
 import "./dashboard.css";
 import "./polish.css";
 import "./themes.css";
+import "./dialogs.css";
 import { SyncIndicator } from "./sync/Cloud";
 import { writeRecord } from "./sync/storage";
 import UpdateCheck from "./UpdateCheck";
@@ -168,7 +169,8 @@ export default function Home() {
       remove={()=>configure({slots:prefs.slots.map((value,j)=>j === i ? null : value)})}/>;
   }
 
-  return <main ref={root} className={`app relative isolate ${ready ? "ready":""} ${paused ? "still":""}`}>
+  return <main ref={root} className={`app relative isolate ${ready ? "ready":""} ${paused ? "still":""}`}
+    onClickCapture={e=>{if((e.target as Element).closest(".glass-switch button, .category-chips button"))tick(true)}}>
     <Volcano paused={paused} nature={nature}/>
     <UpdateCheck/>
     <CurrencyProvider currency={prefs.currency} select={currency=>configure({currency})}>

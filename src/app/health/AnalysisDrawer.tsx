@@ -1,3 +1,4 @@
+import { useGlass } from "../DialogGlass";
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {Activity,SlidersHorizontal, X, HeartPulse, Zap, ScanLine} from "lucide-react";
 import gsap from "gsap";
@@ -43,7 +44,7 @@ function Zones({seconds,threshold,power=false}:{seconds:Record<number,number>;th
   </div>;
 }
 
-export function AnalysisDrawer({workout:w,paused,close}:{workout:Session;paused:boolean;close:()=>void}){
+export function AnalysisDrawer({workout:w,paused,close:dismiss}:{workout:Session;paused:boolean;close:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
   const [details,setDetails]=useState<Telemetry|null>(()=>w.source==="Demo"?demoTelemetry(w):null);
   const [status,setStatus]=useState(w.source==="Wahoo"?"Loading Wahoo recording…":"");
@@ -70,20 +71,7 @@ export function AnalysisDrawer({workout:w,paused,close}:{workout:Session;paused:
       }).catch(()=>{if(!controller.signal.aborted)setStatus("Wahoo recording unavailable.")});
     return ()=>controller.abort();
   },[w,retry]);
-  useLayoutEffect(()=>{
-    const el=ref.current!;
-    el.showModal();
-    return ()=>el.close();
-  },[]);
-  useLayoutEffect(()=>{
-    if(paused)return;
-    const ctx=gsap.context(()=>{
-      gsap.timeline({defaults:{ease:"power3.out",clearProps:"transform,opacity,visibility"}})
-        .from(ref.current,{xPercent:100,duration:.56})
-        .from("[data-in]",{autoAlpha:0,y:18,duration:.55,stagger:.075},.15);
-    },ref);
-    return ()=>ctx.revert();
-  },[paused]);
+  const {close,cancel}=useGlass(ref,dismiss);
   useLayoutEffect(()=>{
     if(paused||!details)return;
     const ctx=gsap.context(()=>{
@@ -92,7 +80,7 @@ export function AnalysisDrawer({workout:w,paused,close}:{workout:Session;paused:
     },ref);
     return ()=>ctx.revert();
   },[details,paused,hr,ftp]);
-  return <dialog ref={ref} className="pro-drawer" onCancel={close} onClick={e=>{if(e.target===ref.current)close()}} aria-labelledby="analysis-name">
+  return <dialog ref={ref} className="pro-drawer" onCancel={cancel} onClick={e=>{if(e.target===ref.current)close()}} aria-labelledby="analysis-name">
     <div className="pro-inner">
       <div className="pro-top" data-in>
         <span><Activity size={17}/>Workout analysis</span>

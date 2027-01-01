@@ -90,15 +90,15 @@ function CalendarSetup({connect,close}:{connect:(id:string)=>void;close:()=>void
     document.head.appendChild(script);
     return ()=>script.remove();
   },[]);
-  return <Modal title="Google Calendar" close={close}><form onSubmit={e=>{
-    e.preventDefault();connect(String(new FormData(e.currentTarget).get("client")).trim());close();
+  return <Modal title="Google Calendar" close={close}>{finish=><form onSubmit={e=>{
+    e.preventDefault();connect(String(new FormData(e.currentTarget).get("client")).trim());finish();
   }}>
     <p>Enable Calendar API for a Google web OAuth client. Add this authorized JavaScript origin <code>{location.origin}</code></p>
     <label>OAuth client ID<input name="client" required pattern=".+\.apps\.googleusercontent\.com"
       defaultValue={read<string>(clientKey)??process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID??""} placeholder="….apps.googleusercontent.com"/></label>
     <p>Read-only access to count days with events on your primary calendar. Reconnect when the session expires.</p>
     <button className="primary" disabled={state!=="Ready"}>{state==="Ready"?"Continue with Google":state}</button>
-  </form></Modal>;
+  </form>}</Modal>;
 }
 
 function Source({icon:Icon,name,status,days,detail,children}:{icon:LucideIcon;name:string;status:string;days:number;detail:string;children:ReactNode}){

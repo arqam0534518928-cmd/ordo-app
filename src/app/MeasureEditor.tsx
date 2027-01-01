@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useGlass, HeroNumber } from "./DialogGlass";
+import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import Anatomy, { type Muscle } from "./Anatomy";
 import { composition, estimate, measurement, validReading, type BodyReading, type Profile } from "./measurements";
@@ -8,7 +9,7 @@ type Props = {
   save: (reading: BodyReading) => void; close: () => void;
   auto: boolean; blank?:boolean;
 };
-export default function MeasureEditor({latest, active, readings, save, close, auto,blank}:Props) {
+export default function MeasureEditor({latest, active, readings, save, close:dismiss, auto,blank}:Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [cm,setCm]=useState(blank?"":String(latest.heightCm));
   const [kg,setKg]=useState(blank?"":String(latest.weightKg));
@@ -33,12 +34,8 @@ export default function MeasureEditor({latest, active, readings, save, close, au
       max={key==="age"?120:400} step={key==="age"?1:.1} placeholder="—"
       value={profile[key]??""} onChange={e=>setProfile({...profile,[key]:e.target.value?Number(e.target.value):undefined})}/></label>;
   }
-  useEffect(()=>{
-    const node=ref.current!;
-    node.showModal();
-    return ()=>node.close();
-  },[]);
-  return <dialog className="measurements" ref={ref} aria-label="Body measurements" onCancel={close}
+  const {close,cancel}=useGlass(ref,dismiss);
+  return <dialog className="measurements" ref={ref} aria-label="Body measurements" onCancel={cancel}
     onClick={e=>{if(e.target===ref.current) close()}}>
     <div className="p-5">
       <div className="flex items-center justify-between">
@@ -47,15 +44,15 @@ export default function MeasureEditor({latest, active, readings, save, close, au
       </div>
       <form onSubmit={e=>{
         e.preventDefault();
-        if(ok) save({...measurement(+cm,+kg,new Date().toISOString()),profile,
+        if(ok){save({...measurement(+cm,+kg,new Date().toISOString()),profile,
           bmi:bmi?+bmi:draft.bmi,bmiSource:bmi?"manual":"auto",
-          bodyFatPercent:pct??null, muscleMassKg,waterPercent, fatSource:manual!==""?"manual":result?.method});
+          bodyFatPercent:pct??null, muscleMassKg,waterPercent, fatSource:manual!==""?"manual":result?.method});close();}
       }}>
+        <HeroNumber label="Weight" unit="kg"><input type="number" name="weight" min="1" max="400" step=".1" required value={kg} onChange={e=>setKg(e.target.value)}/></HeroNumber>
         <div className="editor-figure">
           <Anatomy height={preview.heightCm} weight={preview.weightKg} fat={valid?pct:latest.bodyFatPercent} active={active} rear={false}/>
           <div className="grid gap-3">
             <label>Height (cm)<input type="number" name="height" min="35" max="260" step=".1" required value={cm} onChange={e=>setCm(e.target.value)}/></label>
-            <label>Weight (kg)<input type="number" name="weight" min="1" max="400" step=".1" required value={kg} onChange={e=>setKg(e.target.value)}/></label>
             <div><div className="flex items-center justify-between"><label htmlFor="fat">Body fat (%)</label>
               <button className="auto-fat" aria-pressed={!manual} type="button" onClick={()=>setManual("")}>Auto</button></div>
               <input id="fat" type="number" name="fat" min=".1" max="99.9" step=".1" value={manual}

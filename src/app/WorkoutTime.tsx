@@ -1,3 +1,4 @@
+import { useGlass } from "./DialogGlass";
 import { useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Clock3, X } from "lucide-react";
 import { clock } from "./model";
@@ -37,6 +38,7 @@ function TimeField({label,min,max,value,change}: FieldProps) {
 
 export default function WorkoutTime({time,onChange}:{time:string; onChange:(value:string)=>void}) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const glass=useGlass(dialog);
   const [hours,setHours] = useState("");
   const [minutes,setMinutes] = useState("");
   const [pm,setPm] = useState(true);
@@ -45,21 +47,21 @@ export default function WorkoutTime({time,onChange}:{time:string; onChange:(valu
     setHours(digits(+h % 12 || 12));
     setMinutes(m);
     setPm(+h >= 12);
-    dialog.current?.showModal();
+    glass.show();
   }
   return <>
     <button type="button" aria-label={"Workout time, "+clock(time)} aria-haspopup="dialog"
       className="workout-time" onClick={open}><Clock3 size={14}/>{clock(time).padStart(8,"0")}<ChevronDown size={14}/></button>
-    <dialog className="ordo-panel time-picker" ref={dialog} aria-labelledby="time-title"
-      onClick={e=>{if (e.target === e.currentTarget) e.currentTarget.close();}}>
+    <dialog className="ordo-panel time-picker" ref={dialog} onCancel={glass.cancel} aria-labelledby="time-title"
+      onClick={e=>{if (e.target === e.currentTarget) glass.close();}}>
       <form onSubmit={e=>{
         e.preventDefault();
         onChange(digits(+hours % 12 + (pm ? 12 : 0))+":"+digits(+minutes));
-        dialog.current?.close();
+        glass.close();
       }}>
         <div className="flex items-center justify-between">
           <h2 id="time-title">Workout time</h2>
-          <button type="button" className="mini" aria-label="Close" onClick={()=>dialog.current?.close()}><X size={19}/></button>
+          <button type="button" className="mini" aria-label="Close" onClick={()=>glass.close()}><X size={19}/></button>
         </div>
         <div className="time-fields">
           <TimeField label="Hours" min={1} max={12} value={hours} change={setHours}/>

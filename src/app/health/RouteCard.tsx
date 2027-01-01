@@ -114,14 +114,14 @@ export function Routine({date,checks=[],update,event,save}:RoutineProps){
         onClick={()=>{const next=checks.slice();next[i]=!next[i];update(next)}}>
         <i>{checks[i]&&<Check/>}</i>{item}</button>)}
     </section></div>
-    {editing&&<Modal title="Goal countdown" close={()=>edit(false)}><form onSubmit={e=>{
+    {editing&&<Modal title="Goal countdown" close={()=>edit(false)}>{finish=><form onSubmit={e=>{
       e.preventDefault();const data=new FormData(e.currentTarget);
-      save({name:String(data.get("goal")).trim(),date:String(data.get("date"))});edit(false);
+      save({name:String(data.get("goal")).trim(),date:String(data.get("date"))});finish();
     }}>
       <label>Event name<input name="goal" required pattern=".*\S.*" maxLength={64} defaultValue={event?.name}/></label>
       <label>Event date<input name="date" type="date" required min={inputDate(date)} defaultValue={event?.date}/></label>
       <button className="primary">Save event</button>
-      {event&&<button type="button" onClick={()=>{save(undefined);edit(false)}}>Remove event</button>}
-    </form></Modal>}
+      {event&&<button type="button" onClick={()=>{save(undefined);finish()}}>Remove event</button>}
+    </form>}</Modal>}
   </div>;
 }

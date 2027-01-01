@@ -1,6 +1,6 @@
+import { useGlass, HeroNumber } from "./DialogGlass";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Trash2, X } from "lucide-react";
-import gsap from "gsap";
 import { areas, defaultDuration, parseTask, type Day, type Preferences, type Task } from "./model";
 import { ModulePicker } from "./Modules";
 import { useCurrency, symbols } from "./finance/Currency";
@@ -18,30 +18,16 @@ const labels: Partial<Record<Panel, string>> = {
   "Choose module": "Choose a card", Sleep: "Sleep & Recovery", Nutrition: "Calories & Protein",
 };
 
-export default function Panels({panel,slot,date,day,prefs,task,change,configure,onClose,onSave,onDelete,paused}: Props) {
+export default function Panels({panel,slot,date,day,prefs,task,change,configure,onClose:dismiss,onSave,onDelete,paused}: Props) {
   const {display,code,store}=useCurrency();
   const ref = useRef<HTMLDialogElement>(null);
   const picker = panel === "Choose module";
   const [fullDay, setFullDay] = useState(day.sleepMinutes === 1440);
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    el.showModal();
-    el.querySelector<HTMLInputElement>("input[name=title]")?.focus();
-    return () => el.close();
-  }, []);
-  useLayoutEffect(() => {
-    if (paused || !picker) return;
-    const el = ref.current!;
-    const ctx = gsap.context(() => {
-      gsap.timeline({defaults:{ease:"power3.out", clearProps:"opacity,transform"}})
-        .from(el, {opacity:0, y:18, scale:.975, duration:.45})
-        .from("[data-reveal]", {opacity:0, y:12, stagger:.045, duration:.38}, .08);
-    }, el);
-    return () => ctx.revert();
-  }, [paused, picker]);
+  const {close:onClose,cancel,exit}=useGlass(ref,dismiss);
+  useLayoutEffect(()=>{ref.current?.querySelector<HTMLInputElement>("input[name=title]")?.focus()},[]);
   const isEdit = panel === "Edit task";
   const adding = panel === "Add task";
-  return <dialog ref={ref} className={picker ? "ordo-panel choose-card" : "ordo-panel"} aria-labelledby="panel" onCancel={onClose}
+  return <dialog ref={ref} className={picker ? "ordo-panel choose-card" : "ordo-panel"} aria-labelledby="panel" onCancel={cancel}
     onClick={e => { if (e.target === ref.current) onClose(); }}>
     <div className="p-6 sm:p-7">
       <div className="flex justify-between items-center mb-6">
@@ -75,7 +61,7 @@ export default function Panels({panel,slot,date,day,prefs,task,change,configure,
         <label>Category<select name="area" defaultValue={task.area}>{areas.map(a=><option key={a}>{a}</option>)}</select></label>
         {!isEdit && <p className="text-sm text-zinc-400">You can also type “Evening run at 6 pm #Body” {adding ? "as the task name" : "in the quick entry bar"}.</p>}
         <div className="flex gap-3">
-          {isEdit && <button type="button" aria-label="Delete task" className="mini" onClick={() => { onDelete(); onClose(); }}><Trash2 size={18}/></button>}
+          {isEdit && <button type="button" aria-label="Delete task" className="mini" onClick={() => { exit(()=>{onDelete();dismiss()}); }}><Trash2 size={18}/></button>}
           <button className="primary grow">{isEdit ? "Save changes" : adding ? "Add task" : "Apply"}</button>
         </div>
       </form>}
@@ -123,7 +109,7 @@ export default function Panels({panel,slot,date,day,prefs,task,change,configure,
         if(limit!==display(prefs.budget*100))configure({budget:store(limit)/100});
         onClose();
       }}>
-        <label>Daily budget ({symbols[code]})<input name="budget" type="number" step=".01" min="0" required defaultValue={display(prefs.budget*100)}/></label>
+        <HeroNumber label="Daily budget" unit={symbols[code]}><input name="budget" type="number" step=".01" min="0" required defaultValue={display(prefs.budget*100)}/></HeroNumber>
         <label>Spent today ({symbols[code]})<input name="spent" type="number" step=".01" min="0" required defaultValue={display(day.spent*100)}/></label>
         <button className="primary">Save changes</button>
       </form>}

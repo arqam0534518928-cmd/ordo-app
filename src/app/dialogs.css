@@ -1,0 +1,122 @@
+/* One top-layer surface for editors, commands and workout detail. */
+.app dialog[open] {
+  --tint:var(--accent-rgb,255 122 0);
+  --pane:rgba(14,14,18,.82);
+  --edge:rgb(var(--tint) / .38);
+  --tinted:rgb(var(--tint) / .11);
+  animation:none;
+  color:#fff;
+  border:1px solid #ffffff2e;
+  border-top-color:#ffffff55;
+  border-radius:26px;
+  background:
+    radial-gradient(260px circle at var(--shine-x,20%) var(--shine-y,0%),#ffffff0c,transparent),
+    radial-gradient(95% 44% at 0 0,rgb(var(--tint) / .105),transparent),
+    linear-gradient(145deg,#ffffff06,transparent 60%),var(--pane);
+  backdrop-filter:blur(32px) saturate(1.35);
+  box-shadow:inset 0 1px #ffffff14,0 30px 94px #0009,0 0 55px rgb(var(--tint) / .09);
+  max-height:calc(100dvh - 28px);
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#ffffff40 transparent;
+}
+[data-theme=nature] .app dialog[open] {--pane:rgba(5,28,27,.84)}
+.app dialog[open]::before {
+  content:"";position:absolute;pointer-events:none;inset:0;border-radius:inherit;padding:1px;
+  background:radial-gradient(220px circle at var(--shine-x,20%) var(--shine-y,0%),#fff,var(--color-orange) 30%,transparent);
+  mask:linear-gradient(black,black) content-box,linear-gradient(black,black);
+  mask-composite:exclude;
+}
+.app dialog[open]::backdrop {
+  background:radial-gradient(ellipse min(480px,82vw) min(520px,74vh) at 48% 48%,rgb(var(--accent-rgb,255 122 0) / .4),transparent 90%),#0405089e;
+  backdrop-filter:blur(7px);
+}
+@media(prefers-reduced-motion:no-preference){
+  .app:not(.still) dialog[open]::backdrop {animation:glass-dim .3s ease-out,glass-aura 7s .3s ease-in-out infinite alternate}
+  .app:not(.still) dialog[data-closing]::backdrop {animation:glass-dim .19s ease-in reverse forwards}
+}
+@keyframes glass-dim {from{opacity:0}to{opacity:1}}
+@keyframes glass-aura {0%{opacity:1;transform:scale(1.06) translate(-2%,1%)}100%{opacity:.81;transform:scale(1.16) translate(3%,-3%)}}
+.app dialog[data-closing] {pointer-events:none}
+.app dialog.pro-drawer[open] {margin:auto;height:auto;max-height:92dvh;width:min(850px,94vw)}
+.app dialog[open] :is(.pro-stats,.pro-panel,.module-choice,.metrics>div) {
+  background:linear-gradient(120deg,#ffffff09,#ffffff02),#05060740;
+  border:1px solid #ffffff17;border-radius:17px;box-shadow:inset 0 1px #ffffff07;
+}
+.app dialog[open] .module-choice:is(:hover,[aria-pressed=true]) {background:var(--tinted);border-color:var(--edge)}
+.app dialog[open] :is(.pro-top>span,.panel-day,.f-row h2 svg) {color:var(--color-orange)}
+.app dialog[open] h2 {letter-spacing:-.038em}
+.app dialog[open] button[aria-label^="Close"] {
+  display:grid;place-items:center;width:33px;height:33px;flex:none;border-radius:50%;color:#ffffffcc;
+  background:#ffffff09;border:1px solid #ffffff1a;transition:color .2s,background .2s;
+}
+.app dialog[open] button[aria-label^="Close"]:hover {background:var(--tinted);color:var(--color-orange)}
+.app dialog[open]:not(.command-bar,.time-picker) :is(input:not([type=checkbox],[type=range]),select) {
+  color:white;border-radius:13px;background:#05060944;border:1px solid #ffffff20;
+  box-shadow:inset 0 1px 4px #0002;min-width:0;transition:border-color .2s,box-shadow .2s;
+}
+.app dialog[open] :is(input:not([type=checkbox],[type=range]),select):focus-visible {
+  outline:1px solid var(--edge);outline-offset:1px;border-color:var(--color-orange);
+}
+.app dialog[open] form>label {font-size:13px;font-weight:520;color:#e5e5e8}
+.app dialog[open] form>:is(.primary,.f-primary) {
+  border-radius:14px;background:linear-gradient(160deg,var(--tone-light,#ffb667),var(--color-orange) 52%,var(--tone-deep,#ff6900));
+  box-shadow:inset 0 1px #ffffff75,0 6px 22px rgb(var(--tint) / .19);height:45px;
+}
+.app dialog.f-dialog {width:min(508px,94vw)}
+.app dialog.f-dialog form {gap:15px;grid-template-columns:minmax(0,1fr)}
+.app dialog.f-dialog .fx-switch {margin:0}
+.app dialog.f-dialog .f-row {margin-bottom:18px}
+.app dialog.measurements {width:min(486px,94vw)}
+.app dialog.measurements form {margin-top:13px;grid-template-columns:minmax(0,1fr)}
+.app dialog.measurements .editor-figure .avatar {height:174px;margin:0}
+.app dialog.measurements .metrics {padding:0;border:0;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.app dialog.measurements .metrics>div {padding:10px 12px;border-radius:14px;justify-content:center}
+.app dialog.measurements .metrics .bmi-field input {padding-inline:4px}
+.app dialog.measurements .metrics .bmi-field button {flex:none}
+.app dialog[open] .hero-number {
+  display:block;min-width:0;color:#ffffffba;font-weight:500;letter-spacing:.015em;
+  padding:13px 18px;border-radius:18px;background:linear-gradient(115deg,var(--tinted),#ffffff03);
+  border:1px solid #ffffff20;box-shadow:inset 0 1px #ffffff07;
+}
+.app dialog[open] .hero-number:focus-within {border-color:var(--edge);box-shadow:0 0 0 3px var(--tinted)}
+.hero-number>span {display:flex;align-items:center;gap:12px;transform-origin:left center}
+.hero-number b {color:var(--color-orange);font-size:28px;letter-spacing:-.045em;text-shadow:0 0 19px var(--edge)}
+.app dialog[open] label.hero-number>span>input[type=number] {
+  margin:0;outline:none;border:none;background:none;padding:0;box-shadow:none;appearance:textfield;
+  font-size:42px;font-weight:620;letter-spacing:-.055em;line-height:1.23;color:white;width:100%;height:54px;
+}
+.hero-number input::-webkit-inner-spin-button,.hero-number input::-webkit-outer-spin-button {appearance:none;margin:0}
+.app dialog[open] .hero-number input::placeholder {color:#ffffffc4}
+.app .glass-switch {
+  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:0;padding:4px;background:#05060961;border:1px solid #ffffff19;border-radius:14px;overflow:hidden;
+}
+.app .glass-switch>span {
+  position:absolute;z-index:-1;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/3);
+  border-radius:10px;background:linear-gradient(150deg,rgb(var(--accent-rgb,255 122 0)/.26),rgb(var(--accent-rgb,255 122 0)/.1));
+  box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb,255 122 0)/.39),inset 0 1px #ffffff35,0 3px 12px #0003;
+}
+.app .glass-switch button {padding-inline:8px;white-space:nowrap;min-width:0}
+.app .glass-switch button:is([aria-pressed=true],:hover) {background:none;box-shadow:none;color:white}
+.app .glass-switch button[aria-pressed=true] {color:var(--tone-light,#ffb167)}
+.category-chips {display:flex;gap:6px;flex-wrap:wrap;margin-top:-6px}
+.category-chips button {
+  display:flex;align-items:center;gap:5px;border:1px solid #ffffff20;border-radius:99px;
+  background:linear-gradient(#ffffff0e,#ffffff05);color:#ededf0;font-size:12px;font-weight:520;
+  padding:8px 11px;box-shadow:inset 0 1px #ffffff09;transition:background-color .22s,border-color .22s,scale .22s;
+}
+.category-chips svg {color:var(--tone-soft,#ff9e48)}
+.category-chips button:is(:hover,[aria-pressed=true]) {background-color:var(--tinted);border-color:var(--edge);color:var(--tone-light,#ffbb75)}
+.category-chips button[aria-pressed=true] {box-shadow:0 0 14px var(--tinted),inset 0 0 15px var(--tinted)}
+.app:not(.still) .category-chips button:active {scale:.94}
+@media(max-width:490px){
+  .app dialog.f-dialog>div {padding:17px}
+  .app dialog.f-dialog form {gap:13px}
+  .app dialog[open] .hero-number {padding:10px 14px}
+  .app .glass-switch button {padding-inline:3px;font-size:12px}
+  .category-chips {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+  .category-chips button {padding:8px 0;flex-direction:column;gap:4px;border-radius:12px;font-size:clamp(9px,2.7vw,12px)}
+  .app dialog.measurements .metrics>div {padding:8px}
+  .app dialog.measurements .metrics .bmi-field>div {gap:2px}
+}

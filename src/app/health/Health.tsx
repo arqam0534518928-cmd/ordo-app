@@ -128,7 +128,6 @@ export default function Health({date,today,browse,health,paused,tab,go,closeSetu
   function log(records:Session[]){
     persist(workoutKey,records);
     setManual(records);
-    close();
   }
   async function older(){
     if(!snapshot?.nextPage||loadingOlder)return;
@@ -203,9 +202,9 @@ export default function Health({date,today,browse,health,paused,tab,go,closeSetu
     </div>
     <Details root={root} paused={paused}/>
     {modal&&<Modal title={modal==="log"?"Log workout":modal==="fitdays"?"Smart Scale · Fitdays":"Device settings"} close={close}>
-      {modal==="log"?<LogForm save={s=>log([s,...manual])}/>:modal==="fitdays"?<ScaleForm reading={reading} save={item=>{
+      {finish=>modal==="log"?<LogForm save={s=>{log([s,...manual]);finish()}}/>:modal==="fitdays"?<ScaleForm reading={reading} save={item=>{
         const old=read<BodyReading[]>(readingsKey);
-        persist(readingsKey,[item,...Array.isArray(old)?old:[]]);setReading(item);setReadingVersion(v=>v+1);close();
+        persist(readingsKey,[item,...Array.isArray(old)?old:[]]);setReading(item);setReadingVersion(v=>v+1);finish();
       }}/>:<Setup initial={modal} devices={devices} refresh={refresh}/>}
     </Modal>}
   </div>;

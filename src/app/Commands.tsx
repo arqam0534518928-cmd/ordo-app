@@ -1,6 +1,7 @@
+import { useGlass } from "./DialogGlass";
+import { flushSync } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, CalendarRange, CornerDownLeft, Dumbbell, ListPlus, PersonStanding, Receipt, Search, Settings, Sun, Wallet, X } from "lucide-react";
-import gsap from "gsap";
 import type { View } from "./motion";
 
 export const menu = [
@@ -22,38 +23,36 @@ export default function Commands({run,paused,active,setActive}:{
   const [query,setQuery]=useState("");
   const [index,setIndex]=useState(0);
   const ref=useRef<HTMLDialogElement>(null);
+  const {close,cancel,exit}=useGlass(ref,()=>setActive(false),active);
   const filtered=commands.filter(c=>(c.name+" "+("keywords" in c?c.keywords:"")).toLowerCase().includes(query.trim().toLowerCase()));
   useEffect(()=>{
     function open(e:KeyboardEvent){
       if(!(e.ctrlKey||e.metaKey)||(e.code!=="KeyK"&&e.key.toLowerCase()!=="k")||e.repeat)return;
       e.preventDefault();
-      setActive(!active);
+      if(active)close();else setActive(true);
     }
     window.addEventListener("keydown",open);
     return ()=>window.removeEventListener("keydown",open);
   },[active,setActive]);
   useLayoutEffect(()=>{
     if(!active){setQuery("");setIndex(0);return;}
-    const dialog=ref.current!;
-    dialog.showModal();
-    dialog.querySelector("input")!.focus();
-    const ctx=gsap.context(()=>{
-      if(!paused)gsap.timeline().from(dialog,{y:-12,opacity:0,scale:.97,ease:"power3.out",duration:.26})
-        .from(".cmd-item",{opacity:0,y:5,stagger:.022,duration:.23,clearProps:"transform,opacity"},.04);
-    },dialog);
-    return ()=>{dialog.close();ctx.revert();};
-  },[active,paused]);
+    ref.current?.querySelector("input")?.focus();
+  },[active]);
   function choose(name:Command){
-    // Dismiss an underlying editor through its normal cancel handler before switching views.
-    document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach(el=>{
-      if(el!==ref.current)el.dispatchEvent(new Event("cancel",{cancelable:true}));
+    exit(()=>{
+      // Unmount the underlying editor before another command reuses its panel.
+      flushSync(()=>{
+        document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach(el=>{
+          if(el!==ref.current)el.dispatchEvent(new CustomEvent("cancel",{cancelable:true,detail:"command"}));
+        });
+        setActive(false);
+      });
+      run(name);
     });
-    setActive(false);
-    run(name);
   }
   if(!active)return null;
-  return <dialog className="command-bar" aria-label="Quick commands" ref={ref} onCancel={()=>setActive(false)}
-    onClick={e=>{if(e.target===ref.current)setActive(false);}}>
+  return <dialog className="command-bar" aria-label="Quick commands" ref={ref} onCancel={cancel}
+    onClick={e=>{if(e.target===ref.current)close();}}>
     <div>
       <div className="cmd-input"><Search size={20}/>
         <input aria-label="Search commands" placeholder="Search pages or actions…" value={query} autoComplete="off"
@@ -67,7 +66,7 @@ export default function Commands({run,paused,active,setActive}:{
             const next=(index+(e.key==="ArrowDown"?1:-1)+filtered.length)%filtered.length;
             setIndex(next);document.getElementById("cmd-"+next)?.scrollIntoView({block:"nearest"});
           }}/>
-        <button aria-label="Close commands" onClick={()=>setActive(false)}><X size={18}/></button>
+        <button aria-label="Close commands" onClick={close}><X size={18}/></button>
       </div>
       <div id="commands" role="listbox">
         {filtered.map(({name,icon:Icon},i)=><button role="option" id={"cmd-"+i} key={name} aria-selected={index===i}
