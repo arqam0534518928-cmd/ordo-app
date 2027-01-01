@@ -170,7 +170,7 @@ export default function Home() {
   }
 
   return <main ref={root} className={`app relative isolate ${ready ? "ready":""} ${paused ? "still":""}`}
-    onClickCapture={e=>{if((e.target as Element).closest(".glass-switch button, .category-chips button"))tick(true)}}>
+    onClickCapture={e=>{if((e.target as Element).closest("dialog button, dialog summary, .glass-switch button, .muscle-chips span"))tick(true)}}>
     <Volcano paused={paused} nature={nature}/>
     <UpdateCheck/>
     <CurrencyProvider currency={prefs.currency} select={currency=>configure({currency})}>

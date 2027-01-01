@@ -1,4 +1,4 @@
-import { useGlass } from "./DialogGlass";
+import { LuxuryGlassModal, useGlass } from "./DialogGlass";
 import { useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Clock3, X } from "lucide-react";
 import { clock } from "./model";
@@ -52,8 +52,7 @@ export default function WorkoutTime({time,onChange}:{time:string; onChange:(valu
   return <>
     <button type="button" aria-label={"Workout time, "+clock(time)} aria-haspopup="dialog"
       className="workout-time" onClick={open}><Clock3 size={14}/>{clock(time).padStart(8,"0")}<ChevronDown size={14}/></button>
-    <dialog className="ordo-panel time-picker" ref={dialog} onCancel={glass.cancel} aria-labelledby="time-title"
-      onClick={e=>{if (e.target === e.currentTarget) glass.close();}}>
+    <LuxuryGlassModal className="ordo-panel time-picker" ref={dialog} onCancel={glass.cancel} aria-labelledby="time-title">
       <form onSubmit={e=>{
         e.preventDefault();
         onChange(digits(+hours % 12 + (pm ? 12 : 0))+":"+digits(+minutes));
@@ -74,6 +73,6 @@ export default function WorkoutTime({time,onChange}:{time:string; onChange:(valu
         </div>
         <button className="primary">Set time</button>
       </form>
-    </dialog>
+    </LuxuryGlassModal>
   </>;
 }

@@ -1,4 +1,4 @@
-import { useGlass, HeroNumber } from "../DialogGlass";
+import { LuxuryGlassModal, useGlass, GlassSwitch, HeroNumber } from "../DialogGlass";
 import { useRef,useState,type ReactNode } from "react";
 import { Bike, Scale, Settings2, Watch, X } from "lucide-react";
 import { measurement,type BodyReading } from "../measurements";
@@ -31,14 +31,13 @@ export function Devices({devices,reading,open}:{devices?:Snapshot["devices"];rea
 export function Modal({title,children,close:dismiss}:{title:string;children:ReactNode|((close:()=>void)=>ReactNode);close:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
   const {close,cancel}=useGlass(ref,dismiss);
-  return <dialog className="ordo-panel h-modal" ref={ref} onCancel={cancel} aria-labelledby="health-title"
-    onClick={e=>{if(e.target===ref.current)close()}}>
+  return <LuxuryGlassModal className="ordo-panel h-modal" ref={ref} onCancel={cancel} aria-labelledby="health-title">
     <div className="p-6">
       <div className="h-row mb-5"><h2 className="text-xl font-semibold" id="health-title">{title}</h2>
         <button className="mini" aria-label="Close" onClick={close}><X size={19}/></button></div>
       {typeof children==="function"?children(close):children}
     </div>
-  </dialog>;
+  </LuxuryGlassModal>;
 }
 
 export function Setup({initial,devices,refresh}:{initial:Provider;devices?:Snapshot["devices"];refresh:()=>void}){
@@ -59,8 +58,8 @@ export function Setup({initial,devices,refresh}:{initial:Provider;devices?:Snaps
     finally{setBusy(false)}
   }
   return <>
-    <div className="h-switch mb-4">{(["whoop","wahoo"] as const).map(p=>
-      <button key={p} disabled={busy} onClick={()=>{setId(p);setError(false)}} aria-pressed={p===id}>{names[p]}</button>)}</div>
+    <GlassSwitch className="h-switch mb-4" label="Device" index={id==="whoop"?0:1}>{(["whoop","wahoo"] as const).map(p=>
+      <button key={p} disabled={busy} onClick={()=>{setId(p);setError(false)}} aria-pressed={p===id}>{names[p]}</button>)}</GlassSwitch>
     <form key={id} onSubmit={e=>{e.preventDefault();void submit(new FormData(e.currentTarget))}}>
       <p>Register this exact redirect URL in your {names[id]} developer app.
         <code>{location.origin+path}</code></p>

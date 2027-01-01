@@ -1,4 +1,4 @@
-import { useGlass } from "./DialogGlass";
+import { LuxuryGlassModal, useGlass } from "./DialogGlass";
 import { flushSync } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, CalendarRange, CornerDownLeft, Dumbbell, ListPlus, PersonStanding, Receipt, Search, Settings, Sun, Wallet, X } from "lucide-react";
@@ -51,8 +51,7 @@ export default function Commands({run,paused,active,setActive}:{
     });
   }
   if(!active)return null;
-  return <dialog className="command-bar" aria-label="Quick commands" ref={ref} onCancel={cancel}
-    onClick={e=>{if(e.target===ref.current)close();}}>
+  return <LuxuryGlassModal className="command-bar" aria-label="Quick commands" ref={ref} onCancel={cancel}>
     <div>
       <div className="cmd-input"><Search size={20}/>
         <input aria-label="Search commands" placeholder="Search pages or actions…" value={query} autoComplete="off"
@@ -76,5 +75,5 @@ export default function Commands({run,paused,active,setActive}:{
         {!filtered.length&&<p>No matching commands</p>}
       </div>
     </div>
-  </dialog>;
+  </LuxuryGlassModal>;
 }

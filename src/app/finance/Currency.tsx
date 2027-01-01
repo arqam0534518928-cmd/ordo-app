@@ -1,4 +1,4 @@
-import { useGlass, GlassSwitch, HeroNumber } from "../DialogGlass";
+import { LuxuryGlassModal, useGlass, GlassSwitch, HeroNumber } from "../DialogGlass";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRightLeft, X } from "lucide-react";
 import { read } from "../model";
@@ -77,9 +77,7 @@ export function CurrencyPicker(){
     <button type="button" className="fx-convert" onClick={()=>{setSource(code);glass.show()}}>
       <ArrowRightLeft size={15}/>Convert</button>
     <small>{currencies.filter(c=>c!==code).map(c=>quote(code,c)).join("  ·  ")}<span>ECB · {rates.date}{offline?" · Offline rates":""}</span></small>
-    <dialog ref={dialog} onCancel={glass.cancel} className="ordo-panel fx-dialog" aria-label="Currency converter" onClick={e=>{
-      if(e.target===dialog.current)glass.close();
-    }}>
+    <LuxuryGlassModal ref={dialog} onCancel={glass.cancel} className="ordo-panel fx-dialog" aria-label="Currency converter">
       <div>
         <div className="fx-heading"><h2>Currency converter</h2>
           <button aria-label="Close converter" onClick={()=>glass.close()}><X size={18}/></button></div>
@@ -90,6 +88,6 @@ export function CurrencyPicker(){
           <b>{amount!==""&&Number(amount)>=0?formatMoney(Number(amount)*100*rates[c]/rates[source],c):"—"}</b></span>)}</output>
         <small>Approximate · ECB · {rates.date}{offline?" · Offline rates":""}</small>
       </div>
-    </dialog>
+    </LuxuryGlassModal>
   </div>;
 }

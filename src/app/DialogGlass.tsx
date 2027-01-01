@@ -1,8 +1,14 @@
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { Children, type ComponentPropsWithRef, type CSSProperties, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import gsap from "gsap";
 
 function still(el:HTMLElement){
   return !!el.closest(".still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export function LuxuryGlassModal({onCancel,...props}:Omit<ComponentPropsWithRef<"dialog">,"onClick">){
+  return <dialog {...props} onCancel={onCancel} onClick={event=>{
+    if(event.target===event.currentTarget)onCancel?.(event);
+  }}/>;
 }
 
 // Keep the native top layer, focus trap and scroll container for every editor.
@@ -84,13 +90,14 @@ export function GlassSwitch({index,className,label,children}:{index:number;class
     const from=last.current;
     last.current=index;
     const ctx=gsap.context(()=>{
-      if(from===index||still(el)){gsap.set(el,{xPercent:100*index});return}
+      if(from<0||index<0||from===index||still(el)){gsap.set(el,{xPercent:100*index});return}
       gsap.timeline().fromTo(el,{xPercent:100*from},{xPercent:index*100,duration:.57,ease:"elastic.out(1,.55)"})
         .to(el,{scaleX:1.18,scaleY:.91,duration:.105,repeat:1,yoyo:true},0);
     },el);
     return ()=>ctx.revert();
   },[index]);
-  return <div role="group" aria-label={label} className={className+" glass-switch"}><span aria-hidden ref={pill}/>{children}</div>;
+  return <div role="group" aria-label={label} className={className+" glass-switch"}
+    style={{"--segments":Children.count(children)} as CSSProperties}><span aria-hidden hidden={index<0} ref={pill}/>{children}</div>;
 }
 
 export function HeroNumber({unit,label,children}:{unit:string;label:string;children:ReactNode}){

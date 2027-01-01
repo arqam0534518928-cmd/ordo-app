@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { X, Utensils, Dumbbell, Fuel, Receipt, ShoppingBag, Wallet, BriefcaseBusiness, Gift, Plane, House, Shield, Landmark } from "lucide-react";
-import { useGlass, HeroNumber, GlassSwitch } from "../DialogGlass";
+import { LuxuryGlassModal, useGlass, HeroNumber, GlassSwitch } from "../DialogGlass";
 import { calendarDate, cents, inputDate, precise, type Goal, type Kind, type Transaction } from "./ledger";
 import { CurrencyButtons, symbols, useCurrency } from "./Currency";
 
@@ -43,8 +43,7 @@ export function Editor({mode,date,budget,remaining,close:dismiss,setBudget,addGo
     });
     close();
   }
-  return <dialog ref={dialog} className="f-dialog" aria-labelledby="f-title" onCancel={cancel}
-    onClick={e=>{if(e.target===dialog.current)close();}}>
+  return <LuxuryGlassModal ref={dialog} className="f-dialog" aria-labelledby="f-title" onCancel={cancel}>
     <div>
       <div className="f-row"><h2 id="f-title"><Wallet size={21}/>{title}</h2>
         <button aria-label="Close" className="f-icon" onClick={close}><X size={18}/></button></div>
@@ -78,5 +77,5 @@ export function Editor({mode,date,budget,remaining,close:dismiss,setBudget,addGo
         <button className="f-primary">{goal?"Deposit":monthly?"Save budget":title}</button>
       </form>
     </div>
-  </dialog>;
+  </LuxuryGlassModal>;
 }

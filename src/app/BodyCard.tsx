@@ -1,6 +1,6 @@
 "use client";
 
-import { useGlass } from "./DialogGlass";
+import { LuxuryGlassModal, useGlass } from "./DialogGlass";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, Dumbbell, Maximize2, Rotate3D, Ruler, SlidersHorizontal, Weight, RotateCcw, X } from "lucide-react";
 import Anatomy, { visibleMuscles, workouts, type Muscle } from "./Anatomy";
@@ -159,8 +159,7 @@ export default function BodyCard({dayKey,cleared,onReading}: {dayKey:string;clea
       </>}
       {temporary && <small role="status">Storage unavailable. Changes are temporary.</small>}
     </section>
-    <dialog ref={zoom} onCancel={glass.cancel} className="zoom" aria-label="Muscle map" onClose={()=>setExpanded(false)}
-      onClick={e=>{if(e.target===zoom.current) glass.close()}}>
+    <LuxuryGlassModal ref={zoom} onCancel={glass.cancel} className="zoom" aria-label="Muscle map" onClose={()=>setExpanded(false)}>
       <div className="p-5">
         <div className="flex gap-4 items-center">
           <h2 className="text-lg font-semibold grow">Muscle map</h2>
@@ -173,7 +172,7 @@ export default function BodyCard({dayKey,cleared,onReading}: {dayKey:string;clea
             onClick={()=>toggle(key)}>{key}</button>)}
         </div>
       </div>
-    </dialog>
+    </LuxuryGlassModal>
     {editor && <MeasureEditor blank={needsReading} auto={editor==="auto"} active={target.muscles} latest={current}
       readings={readings} close={()=>setEditor(null)} save={save}/>}
   </>;

@@ -1,3 +1,4 @@
+import { GlassSwitch, HeroNumber } from "../DialogGlass";
 import { useState } from "react";
 import { Bike, ChevronRight, Dumbbell, Footprints, Plus, Trash2, TrendingUp } from "lucide-react";
 import { dateKey,offsetDate } from "../model";
@@ -96,12 +97,17 @@ export function History({sessions,add,remove,older,loading,paused}:{sessions:Ses
   {selected&&<AnalysisDrawer workout={selected} paused={paused} close={()=>setSelected(null)}/>}</>;
 }
 
+const activities=["Cycling","Strength","Running","Cardio"];
 export function LogForm({save}:{save:(s:Session)=>void}) {
   const [sport,setSport]=useState("Cycling");
+  const cycling=sport==="Cycling";
+  const [energy,setEnergy]=useState("");
+  const calories=<input name="kcal" type="number" inputMode="numeric" placeholder="0" min="0" max="50000"
+    value={energy} onChange={e=>setEnergy(e.target.value)}/>;
   const [future,setFuture]=useState(false);
   const now=new Date();
   const today=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  return <form onSubmit={e=>{
+  return <form className="log-form" onSubmit={e=>{
     e.preventDefault();
     const data=new FormData(e.currentTarget);
     const minutes=Number(data.get("minutes"));
@@ -114,33 +120,44 @@ export function LogForm({save}:{save:(s:Session)=>void}) {
       bpm:Number(data.get("bpm"))||null,kcal:data.get("kcal")?Number(data.get("kcal")):null,
       targets:groups.filter(g=>data.has(g))});
   }}>
+    <GlassSwitch label="Activity" className="editor-switch" index={activities.indexOf(sport)}>
+      {activities.map(n=><button key={n} type="button" aria-pressed={sport===n} onClick={()=>setSport(n)}>{n}</button>)}
+    </GlassSwitch>
+    <div className="paired-fields workout-numbers">
+      <HeroNumber label="Duration" unit="min"><input name="minutes" inputMode="numeric" placeholder="0" type="number" min="1" max="1440" required/></HeroNumber>
+      {cycling?<HeroNumber key="power" label="Avg power" unit="W"><input type="number" inputMode="numeric" name="watts" min="0" placeholder="0"/></HeroNumber>
+        :<HeroNumber key="energy" label="Energy" unit="kcal">{calories}</HeroNumber>}
+    </div>
     <label>Workout name<input name="name" placeholder={sport} maxLength={60}/></label>
     <div className="paired-fields">
-      <label>Activity<select value={sport} onChange={e=>setSport(e.target.value)}>
-        {["Cycling","Running","Strength","Walking","Other"].map(n=><option key={n}>{n}</option>)}
-      </select></label>
       <label>Date<input name="date" type="date" required max={today} defaultValue={today}/></label>
-      <label>Duration (min)<input name="minutes" type="number" min="1" max="1440" required/></label>
-      <label>Energy (kcal)<input name="kcal" type="number" min="0" max="50000"/></label>
-      <label>Distance (km)<input name="km" type="number" min="0" max="3000" step=".01"/></label>
-      <label>Avg HR (bpm)<input name="bpm" type="number" min="1" max="300"/></label>
       <label>Start time<input name="time" type="time" defaultValue={now.toTimeString().slice(0,5)} required/></label>
-      {sport==="Running"&&<label>Cadence (spm)<input type="number" name="cadence" min="1" max="350"/></label>}
-      {sport==="Cycling"&&<>
-        <label>NP (W)<input type="number" name="np" min="1"/></label>
-        <label>Avg power (W)<input type="number" name="watts" min="0"/></label>
-        <label>Max power (W)<input type="number" name="maxWatts" min="0"/></label>
-      </>}
       {sport==="Strength"&&<>
         <label>Sets<input type="number" name="sets" min="1" required/></label>
         <label>Reps per set<input type="number" name="reps" min="1" required/></label>
         <label>Weight (kg)<input type="number" name="weight" min="0" step=".01" required/></label>
       </>}
     </div>
+    <details className="extra-metrics">
+      <summary>More activities & metrics{!activities.includes(sport) && " · "+sport}</summary>
+      <div className="category-chips">
+        {["Walking","Other"].map(n=><button key={n} type="button" aria-pressed={sport===n} onClick={()=>setSport(n)}>{n}</button>)}
+      </div>
+      <div className="paired-fields">
+        <label>Distance (km)<input name="km" type="number" min="0" max="3000" step=".01"/></label>
+        <label>Avg HR (bpm)<input name="bpm" type="number" min="1" max="300"/></label>
+        {sport==="Running"&&<label>Cadence (spm)<input type="number" name="cadence" min="1" max="350"/></label>}
+        {cycling&&<>
+          <label>Energy (kcal){calories}</label>
+          <label>NP (W)<input type="number" name="np" min="1"/></label>
+          <label>Max power (W)<input type="number" name="maxWatts" min="0"/></label>
+        </>}
+      </div>
+    </details>
     {future&&<p role="alert">Choose a start time in the past.</p>}
     <fieldset key={sport}><legend>Target muscles</legend>
-      <div className="h-checks">{groups.map(g=><label key={g}><input name={g} type="checkbox"
-        defaultChecked={sport==="Walking"?g==="Legs":["Cycling","Running"].includes(sport)&&["Legs","Core"].includes(g)}/>{g}</label>)}</div>
+      <div className="muscle-chips">{groups.map(g=><label key={g}><input name={g} className="sr-only" type="checkbox"
+        defaultChecked={sport==="Walking"?g==="Legs":["Cycling","Running"].includes(sport)&&["Legs","Core"].includes(g)}/><span>{g}</span></label>)}</div>
     </fieldset>
     <button className="primary">Save workout</button>
   </form>;

@@ -1,4 +1,4 @@
-import { useGlass, HeroNumber } from "./DialogGlass";
+import { LuxuryGlassModal, useGlass, HeroNumber } from "./DialogGlass";
 import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import Anatomy, { type Muscle } from "./Anatomy";
@@ -35,8 +35,7 @@ export default function MeasureEditor({latest, active, readings, save, close:dis
       value={profile[key]??""} onChange={e=>setProfile({...profile,[key]:e.target.value?Number(e.target.value):undefined})}/></label>;
   }
   const {close,cancel}=useGlass(ref,dismiss);
-  return <dialog className="measurements" ref={ref} aria-label="Body measurements" onCancel={cancel}
-    onClick={e=>{if(e.target===ref.current) close()}}>
+  return <LuxuryGlassModal className="measurements" ref={ref} aria-label="Body measurements" onCancel={cancel}>
     <div className="p-5">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold text-xl">Body measurements</h2>
@@ -111,5 +110,5 @@ export default function MeasureEditor({latest, active, readings, save, close:dis
         <button className="primary" disabled={!ok}>Save measurements</button>
       </form>
     </div>
-  </dialog>;
+  </LuxuryGlassModal>;
 }

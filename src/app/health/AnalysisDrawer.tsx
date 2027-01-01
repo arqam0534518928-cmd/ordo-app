@@ -1,4 +1,4 @@
-import { useGlass } from "../DialogGlass";
+import { LuxuryGlassModal, useGlass } from "../DialogGlass";
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {Activity,SlidersHorizontal, X, HeartPulse, Zap, ScanLine} from "lucide-react";
 import gsap from "gsap";
@@ -80,7 +80,7 @@ export function AnalysisDrawer({workout:w,paused,close:dismiss}:{workout:Session
     },ref);
     return ()=>ctx.revert();
   },[details,paused,hr,ftp]);
-  return <dialog ref={ref} className="pro-drawer" onCancel={cancel} onClick={e=>{if(e.target===ref.current)close()}} aria-labelledby="analysis-name">
+  return <LuxuryGlassModal ref={ref} className="pro-drawer" onCancel={cancel} aria-labelledby="analysis-name">
     <div className="pro-inner">
       <div className="pro-top" data-in>
         <span><Activity size={17}/>Workout analysis</span>
@@ -130,5 +130,5 @@ export function AnalysisDrawer({workout:w,paused,close:dismiss}:{workout:Session
         </section>
       </div>
     </div>
-  </dialog>;
+  </LuxuryGlassModal>;
 }
