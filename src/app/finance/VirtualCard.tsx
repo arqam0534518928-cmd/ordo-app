@@ -31,7 +31,7 @@ export function VirtualCard({data,paused}:{data:CardData;paused:boolean}) {
             <Wifi size={29} strokeWidth={1.6} style={{transform:"rotate(90deg)"}}/>
           </span>
           <span className="virtual-amount">Total balance
-            <strong style={{fontSize:"min(12cqw, "+(142/Math.max(10,money(balance).length))+"cqw, 60px)"}}>
+            <strong style={{fontSize:"min(10cqw, "+(142/Math.max(10,money(balance).length))+"cqw, 42px)"}}>
               <Counter value={balance} paused={paused}/>
             </strong>
           </span>

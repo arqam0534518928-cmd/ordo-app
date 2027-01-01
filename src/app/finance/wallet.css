@@ -12,7 +12,7 @@
 @media(max-width:1020px) {.finance-view {margin-block:0}}
 .wallet-grid {
   display:grid;gap:var(--space);grid-template-columns:minmax(0, .87fr) minmax(0,1.13fr);
-  grid-auto-rows:clamp(275px,34svh,365px)
+  grid-auto-rows:clamp(262px,31svh,300px)
 }
 .wallet-grid[data-section=Insights],.wallet-grid[data-section=Budgets] {grid-template-columns:repeat(2,minmax(0,1fr))}
 .wallet-grid[data-section=Insights] {grid-template-rows:auto auto;grid-auto-rows:var(--high)}
@@ -33,7 +33,7 @@
 .virtual-card[aria-pressed=true] .virtual-turn {transform:rotateY(180deg)}
 .virtual-face {
   position:absolute;inset:0;backface-visibility:hidden;display:flex;flex-direction:column;justify-content:space-between;
-  overflow:hidden;isolation:isolate;padding:clamp(20px,6.5cqw,36px);font-size:clamp(13px,3.25cqw,16px);font-weight:490;
+  overflow:hidden;isolation:isolate;padding:var(--card-pad);font-size:clamp(13px,3.25cqw,16px);font-weight:490;
   color:#ffffffdc;background:
     radial-gradient(ellipse 70% 100% at 100% 90%,rgb(var(--cash-rgb)/.87),transparent 76%),
     radial-gradient(ellipse 88% 78% at 83% -22%,rgb(var(--cash-rgb)/.73),transparent 77%),

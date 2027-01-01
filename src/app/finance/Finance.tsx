@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import gsap from "gsap";
 import { writeRecord } from "../sync/storage";
 import {
   ArrowDownLeft, ArrowUpRight, CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight,
   CircleDollarSign, Dumbbell, Goal as GoalIcon, History, Pencil, PiggyBank, Plus,
-  ShieldCheck, Target, TrendingUp, Wallet,
+  ShieldCheck, Target, Trash2, TrendingUp, Wallet,
 } from "lucide-react";
 import { dateKey, offsetDate, weekDates, type Day } from "../model";
 import { Details, Discipline, Habits, Weekly } from "./Grids";
@@ -15,7 +16,7 @@ import { CardSummary, VirtualCard } from "./VirtualCard";
 import { BalanceChart, FlowChart, Spending } from "./Charts";
 import {
   precise, closingBalances, loadPlan, monthKey, noSpend, planKey, readHistory, shortDate, summarize,
-  type Goal, type Ledger, type Plan, type Transaction,
+  type Entry, type Goal, type Ledger, type Plan, type Transaction,
 } from "./ledger";
 import "./finance.css";
 import "./wallet.css";
@@ -69,9 +70,38 @@ function Goals({goals,ledger,open}:{goals:Goal[];ledger:Ledger;open:(mode:Editor
   </div></section>;
 }
 
-function Transactions({ledger,date,add}:{ledger:Ledger;date:Date;add:()=>void}) {
+function Transactions({ledger,date,add,remove}:{ledger:Ledger;date:Date;add:()=>void;remove:(entry:Entry)=>void}) {
   const {money,code}=useCurrency();
   const [full,setFull]=useState(false);
+  const exits=useRef(new Set<gsap.Context>());
+  useEffect(()=>{
+    const active=exits.current;
+    return ()=>{active.forEach(ctx=>ctx.revert());active.clear()};
+  },[]);
+  function erase(row:HTMLElement,entry:Entry){
+    // Animate a visual copy so the ledger and charts update on the click itself.
+    if(!row.closest(".still")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+      const copy=row.cloneNode(true) as HTMLElement;
+      copy.inert=true;
+      copy.setAttribute("aria-hidden","true");
+      const following:Element[]=[];
+      for(let item=row.nextElementSibling;item && following.length<4;item=item.nextElementSibling){
+        if(!item.hasAttribute("inert"))following.push(item);
+      }
+      const height=row.offsetHeight;
+      const ctx=gsap.context(()=>{
+        gsap.set(copy,{position:"absolute",top:row.offsetTop,left:row.offsetLeft,width:row.offsetWidth,
+          height,pointerEvents:"none",x:0,opacity:1});
+        row.parentElement!.append(copy);
+        const tl=gsap.timeline({onComplete:()=>{copy.remove();exits.current.delete(ctx)}});
+        tl.to(copy,{x:-28,opacity:0,duration:.19,ease:"power2.in"});
+        if(following.length)tl.fromTo(following,{y:height},{y:0,duration:.28,ease:"power3.out",overwrite:"auto",clearProps:"transform"},.1);
+        return ()=>copy.remove();
+      });
+      exits.current.add(ctx);
+    }
+    remove(entry);
+  }
   return <section className="f-tile f-transactions"><div className="card">
     <div className="f-row"><h2><History/>Transactions</h2>
       <div className="f-row">
@@ -91,6 +121,8 @@ function Transactions({ledger,date,add}:{ledger:Ledger;date:Date;add:()=>void}) 
             {t.original && (t.original.currency!==code||formatMoney(t.original.amount,code)!==money(t.amount)) &&
               " · "+formatMoney(t.original.amount,t.original.currency)}</small></div>
           <strong data-in={amount>0}>{amount>0?"+":""}{money(amount)}</strong>
+          <button className="f-delete" type="button" aria-label={"Delete "+t.category+" · "+money(amount)}
+            title="Delete transaction" onClick={e=>erase(e.currentTarget.parentElement!,t)}><Trash2 size={16}/></button>
         </div>;
       })}
     </div>
@@ -113,7 +145,7 @@ export default function Finance({date,paused,dailyBudget,days,changeDay,quick,co
   useEffect(()=>{if(quick){open("Add transaction");consumed();}},[quick,consumed]);
   const [offset,setOffset]=useState(0);
   useEffect(()=>{
-    if(!plan.sampleDay)return;
+    // Keep a personal ledger empty after its last transaction is removed.
     try {
       if(!localStorage.getItem(planKey))writeRecord(planKey,plan);
     } catch {setNotice("Storage unavailable. Changes to goals and budgets are temporary.");}
@@ -163,6 +195,18 @@ export default function Finance({date,paused,dailyBudget,days,changeDay,quick,co
     const old=records[dateKey(d)]?.financialChecks;
     changeDay(d,{financialChecks:{...old,[i]:!ledger.day(d).checks[i]}});
   }
+  function remove(entry:Entry){
+    if(entry.sample){
+      update({...plan,removedSamples:[...(plan.removedSamples??[]),entry.id]});
+      return;
+    }
+    const day=records[dateKey(entry.date)];
+    if(!day)return;
+    const patch:Partial<Day>={};
+    if(!entry.adjustment)patch.transactions=day.transactions?.filter(t=>t.id!==entry.id);
+    if(entry.kind==="Expense")patch.spent=Math.max(0,precise(day.spent*100-entry.amount))/100;
+    changeDay(entry.date,patch);
+  }
   function record(d:Date,t:Transaction){
     const day=records[dateKey(d)];
     changeDay(d,{transactions:[t,...(day?.transactions??[])],
@@ -207,7 +251,7 @@ export default function Finance({date,paused,dailyBudget,days,changeDay,quick,co
       {(tab==="Overview" || tab==="Cards") && <>
         <VirtualCard data={card} paused={paused}/>
         {tab==="Overview"?<BalanceChart date={date} ledger={ledger}/>:<CardSummary data={card} edit={()=>open("Monthly budget")}/>}
-        <Transactions ledger={ledger} date={date} add={()=>open("Add transaction")}/>
+        <Transactions ledger={ledger} date={date} add={()=>open("Add transaction")} remove={remove}/>
         {tab==="Overview"?<FlowChart date={date} ledger={ledger}/>:<Goals goals={plan.goals} ledger={ledger} open={open}/>}
       </>}
       {tab==="Insights" && <>

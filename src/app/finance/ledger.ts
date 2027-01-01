@@ -8,7 +8,7 @@ export type Transaction = { id: string; kind: Kind; amount: number; category: st
   original?:{currency:import("./Currency").Currency;amount:number;rate:number;date:string} };
 export type Entry = Transaction & { date: Date; sample?: boolean; adjustment?: boolean };
 export type Goal = { id: string; name: string; target: number; sample?: boolean };
-export type Plan = { goals: Goal[]; budgets: Record<string, number>; sampleDay?: string };
+export type Plan = { goals: Goal[]; budgets: Record<string, number>; sampleDay?: string; removedSamples?: string[] };
 export const planKey = "ordo:finance:v1";
 export const habits = [
   "Log transactions", "Stay within daily budget", "Review bills", "Check account balance",
@@ -72,14 +72,15 @@ function empty(): Activity {
 }
 
 // The optional examples are generated separately and never written to planner days.
-function examples(end: Date, get: (date: Date)=>Activity) {
+function examples(end: Date, get: (date: Date)=>Activity, removed: Set<string>) {
   let seed = 479;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let i=364; i>=0; i--) {
     const date = offsetDate(end,-i);
     const day = get(date);
     const add = (kind:Kind, amount:number, category:string, goal?:string) => {
-      day.entries.unshift({id:"sample-"+i+kind, kind, amount, category, date, goal, sample:true});
+      const id="sample-"+i+kind;
+      if(!removed.has(id))day.entries.unshift({id, kind, amount, category, date, goal, sample:true});
     };
     if (i%30===8) add("Income",235000,"Salary");
     const cost = i<7 ? [3850,7250,2450,0,9200,5620,1900][i] : random()>.29 ? Math.round(random()*90+8)*100 : 0;
@@ -100,7 +101,7 @@ export function summarize(records: Record<string,Day>, plan: Plan, limit: number
     if (!days.has(key)) days.set(key,empty());
     return days.get(key)!;
   }
-  if (plan.sampleDay) examples(calendarDate(plan.sampleDay),get);
+  if (plan.sampleDay) examples(calendarDate(plan.sampleDay),get,new Set(plan.removedSamples));
   for (const [key,record] of Object.entries(records)) {
     const date = calendarDate(key);
     const day = get(date);

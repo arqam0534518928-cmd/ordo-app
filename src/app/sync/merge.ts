@@ -82,7 +82,10 @@ function mergeRecord(key: string, base: unknown, local: unknown, remote: unknown
     plan.goals = items(old?.goals, a.goals, b.goals, byId, !old);
     if (!a.sampleDay || !b.sampleDay) {
       delete plan.sampleDay;
+      delete plan.removedSamples;
       plan.goals = plan.goals.filter(g => !g.sample);
+    } else if(a.sampleDay===b.sampleDay && (a.removedSamples || b.removedSamples)){
+      plan.removedSamples = [...new Set([...(a.removedSamples??[]), ...(b.removedSamples??[])])].sort();
     }
     return plan;
   }

@@ -61,8 +61,8 @@
 .cmd-item {gap:13px;width:100%;text-align:left;font-size:14px;font-weight:520;border-radius:12px;height:46px;padding:0 14px;color:#ffffffce}
 .cmd-item[aria-selected=true] {background:rgb(var(--accent-rgb,255 122 0) / 0.098);color:white;box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb,255 122 0) / 0.1882)}
 .cmd-item svg:last-child {margin-left:auto;opacity:.48}
-.settings-view {display:grid;grid-template-columns:minmax(0,1fr);width:min(100%,1500px);min-width:0;margin:auto;
-  --sub:#ffffffa6;--accent:var(--tone-base,#ff7a00);--pad:clamp(18px,1.6vw,28px);font-size:14px}
+.settings-view {display:grid;grid-template-columns:minmax(0,1fr);width:min(100%,var(--page-width));min-width:0;margin:auto;
+  --sub:#ffffffa6;--accent:var(--tone-base,#ff7a00);--pad:var(--card-pad);font-size:14px}
 .settings-view header {margin-bottom:clamp(18px,3vh,32px)}
 .settings-view h1 {margin:7px 0 0}
 .settings-title {gap:18px}

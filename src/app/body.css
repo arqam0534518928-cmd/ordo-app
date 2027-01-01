@@ -17,7 +17,7 @@
   .picked { width:6px; height:6px; background:var(--color-orange); font-size:0; border-radius:50%; }
   .ring-inner { width:min(calc(100cqw - 155px), 77cqh); }
   .readout > div { font-size:min(17cqw,20cqh); }
-  .board h1 { font-size:clamp(38px,3.7vw,64px); }
+  .board h1 { font-size:clamp(34px,3.15vw,46px); }
   .ring-label { font-size:clamp(12px,.95vw,16px); }
 }
 @media (min-width:1021px) and (max-width:1240px) {
@@ -37,7 +37,7 @@
 }
 .body-card {
   position:relative; scroll-margin-bottom:100px;
-  display:flex; flex-direction:column; padding:clamp(18px,1.65vw,28px);
+  display:flex; flex-direction:column; padding:var(--card-pad);
   background:radial-gradient(ellipse at 50% 42%,rgb(var(--accent-rgb,255 97 0) / 0.0784),transparent 63%),rgba(18,18,21,.9);
   container-type:size;
 }

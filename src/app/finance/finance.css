@@ -1,7 +1,7 @@
 .finance-view {
-  --orange:var(--tone-base,#ff7a00); --dim:#ffffffa6; --pad:clamp(17px,1.65vw,29px);
-  --space:clamp(14px,1.3vw,22px); --high:clamp(265px,31svh,330px);
-  display:grid; grid-template-columns:minmax(0,1fr); width:min(100%,1500px); margin:auto; min-width:0;
+  --orange:var(--tone-base,#ff7a00); --dim:#ffffffa6; --pad:var(--card-pad);
+  --space:var(--gap); --high:clamp(265px,31svh,330px);
+  display:grid; grid-template-columns:minmax(0,1fr); width:min(100%,var(--page-width)); margin:auto; min-width:0;
   gap:var(--space); font-variant-numeric:tabular-nums;
 }
 .finance-view :is(.card, .f-navigate), .f-dialog {
@@ -31,12 +31,12 @@
 .f-stats {display:grid;gap:var(--space);grid-template-columns:repeat(4,minmax(0,1fr))}
 .f-tile {min-width:0;min-height:0}
 .f-discipline {grid-column:span 2}
-.finance-view h2 {font-size:clamp(16px,1.28vw,21px);white-space:nowrap}
+.finance-view h2 {font-size:clamp(16px,1.15vw,19px);white-space:nowrap}
 .finance-view h2 svg,.f-label svg,.f-symbol svg {width:19px;height:19px;stroke-width:1.85}
 .f-label {font-size:clamp(13px,1vw,16px);font-weight:510;color:#ffffffd9;letter-spacing:-.02em}
 .f-stat {text-align:left;align-items:flex-start;justify-content:space-between;gap:6px;container-type:inline-size;overflow:hidden}
 .f-stat strong {display:block;position:relative;z-index:1;font-weight:610;letter-spacing:-.055em;
-  font-size:clamp(26px,13cqw,43px);line-height:1.16;margin-top:4px;max-width:100%;overflow-wrap:anywhere}
+  font-size:clamp(24px,12cqw,34px);line-height:1.16;margin-top:4px;max-width:100%;overflow-wrap:anywhere}
 .f-stat small,.f-chart p {color:var(--dim);font-size:clamp(12px,.92vw,15px);font-weight:450}
 .f-art {position:absolute;right:var(--pad);bottom:var(--pad);color:var(--orange);width:30cqw;display:flex;justify-content:flex-end}
 .f-stat .f-art {pointer-events:none}
@@ -123,7 +123,18 @@
 .f-list {min-height:0;flex:1 1 0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff1a transparent;margin:10px -6px -5px;padding:0 6px}
 .f-goal,.f-entry {display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;font-size:clamp(13px,1vw,16px)}
 .f-goal {min-height:max(65px,33.33%);padding:5px 0}
-.f-entry {min-height:max(48px,33.333%);padding:4px 0}
+.f-list {position:relative}
+.f-entry {min-height:max(48px,33.333%);padding:4px 0;grid-template-columns:auto minmax(0,1fr) auto auto}
+.f-delete {
+  display:grid;place-items:center;width:36px;height:36px;border-radius:12px;color:#bcbcc4;
+  transition:opacity .16s,background .16s,color .16s;
+}
+@media(hover:hover) and (pointer:fine) {
+  .f-entry:not(:hover,:focus-within) .f-delete {opacity:0;pointer-events:none}
+}
+.f-delete:is(:hover,:active,:focus-visible) {color:#ff767e;background:#ff475720}
+.still .f-delete {transition:none}
+@media(prefers-reduced-motion:reduce){.f-delete {transition:none}}
 .f-link.f-expand {font-size:12px;color:var(--dim);border-right:var(--stroke);padding-right:10px}
 .f-entry+.f-entry {border-top:var(--stroke)}
 .f-entry strong,.f-goal b,.f-entry b {font-weight:560}

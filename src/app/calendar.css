@@ -27,7 +27,7 @@
 }
 .week-view:not([data-mode=List]) .week-heading {display:grid; grid-template-columns:auto auto; column-gap:20px; align-items:center}
 .week-view:not([data-mode=List]) .week-heading .date {grid-column:1/-1}
-.week-view:not([data-mode=List]) h1 {margin-bottom:0;font-size:clamp(34px,3.4vw,58px)}
+.week-view:not([data-mode=List]) h1 {margin-bottom:0;font-size:clamp(32px,3vw,44px)}
 .week-view:not([data-mode=List]) .week-tools {align-self:center;width:auto}
 .week-view[data-mode=Month] {grid-template-columns:minmax(0,1.55fr) minmax(365px,1fr)}
 .week-view[data-mode=Month] .week-top {grid-column:1/-1}
