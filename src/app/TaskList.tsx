@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Check, Trash2 } from "lucide-react";
 import gsap from "gsap";
-import { clock, type Task } from "./model";
+import { clock, toggleSkip, type Task } from "./model";
+import { SessionLabel, SessionActions } from "./Recurring";
 import { flyTask, type TaskFlight } from "./taskFlight";
 
 type Props = {
   tasks: Task[]; paused: boolean; empty: ReactNode;
   flight?: RefObject<TaskFlight | null>;
-  onChange: (tasks: Task[]) => void; onEdit: (index: number) => void;
+  onChange: (tasks: Task[]) => void; onEdit: (index: number,remove?:boolean) => void;
 };
 
 export default function TaskList({tasks, flight, paused, empty, onChange, onEdit}: Props) {
@@ -40,27 +41,29 @@ export default function TaskList({tasks, flight, paused, empty, onChange, onEdit
     onChange(tasks.filter((_,j)=>i!==j));
   }
   return <div className="task-list" ref={list}>
-    {tasks.map((task,i)=><div key={i} className="task-line">
-      <button className="complete" onClick={()=>{
+    {tasks.map((task,i)=><div key={task.id??i} className="task-line" data-session={task.series?task.area:undefined} data-skipped={task.skipped}>
+      <button className="complete" disabled={task.skipped} onClick={()=>{
         const next={...task,done:!task.done};
         setSpark(next.done && !paused?next:null);
         onChange(tasks.map((t,j)=>i===j?next:t));
       }} aria-pressed={task.done}
         title={task.title+" · "+task.area}>
         <span className="check">{task.done && <><Check size={14} strokeWidth={3.2}/>
-          {spark===task && <span className="burst" aria-hidden>{Array.from({length:9},(_,k)=>
+          {spark && spark.id===task.id && <span className="burst" aria-hidden>{Array.from({length:9},(_,k)=>
             <i key={k} onAnimationEnd={k===8?()=>setSpark(null):undefined}
               style={{rotate:k*40+"deg",animationDelay:k%3*.036+"s"}}/>)}</span>}</>}</span>
-        <span className="truncate" dir="auto">{task.title}</span>
-        <span className="task-area" title={task.area} aria-label={task.area} style={{animationDelay:-i*.48+"s"}}>
+        {task.series?<span className="session-copy"><span className="truncate" dir="auto">{task.title}</span>
+          <SessionLabel task={task}/></span>:<span className="truncate" dir="auto">{task.title}</span>}
+        {!task.series&&<span className="task-area" title={task.area} aria-label={task.area} style={{animationDelay:-i*.48+"s"}}>
           <i/>{task.area}
-        </span>
+        </span>}
       </button>
-      <button type="button" className="delete-task" aria-label={"Delete task: "+task.title}
+      {task.series?<SessionActions task={task} remove={()=>onEdit(i,true)}
+        change={()=>onChange(tasks.map(t=>t===task?toggleSkip(t):t))}/>:<button type="button" className="delete-task" aria-label={"Delete task: "+task.title}
         title="Delete task" onClick={()=>deleteTask(i)}>
         <Trash2 size={15} strokeWidth={1.8}/>
-      </button>
-      <button className="time" aria-label={"Edit "+task.title} title="Edit task" onClick={()=>onEdit(i)}>
+      </button>}
+      <button className="time" aria-label={"Edit "+task.title} title={task.series?"Edit time or delete series":"Edit task"} onClick={()=>onEdit(i)}>
         {clock(task.time)}
       </button>
     </div>)}

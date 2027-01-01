@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { dateKey, offsetDate, type Day } from "./model";
+import { counted, dateKey, offsetDate, type Day } from "./model";
 import { calendarDate, inputDate } from "./finance/ledger";
 
 type Props={date:Date;today:Date;select:(day:Date)=>void};
@@ -37,7 +37,7 @@ export function WeekStrip({date,today,select,week,days,open}:Props & {
     </div>
     <div className="strip-days">{week.map(d=>{
       const key=dateKey(d);
-      const tasks=days[key]?.tasks??[];
+      const tasks=days[key]?.tasks.filter(counted)??[];
       const done=tasks.filter(t=>t.done).length;
       const title=label.format(d)+" · "+done+" of "+tasks.length+" tasks done";
       return <button key={key} title={title} aria-label={title} aria-pressed={key===dateKey(date)}

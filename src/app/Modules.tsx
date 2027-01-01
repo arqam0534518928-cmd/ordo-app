@@ -59,7 +59,7 @@ type Props = {
 };
 
 export function Workout({day, change}: Pick<Props, "day"|"change">) {
-  const tasks = day.tasks.filter(t => t.area === "Body");
+  const tasks = day.tasks.filter(t => t.area === "Body"&&!t.skipped);
   return <div className="workout-list grid gap-2">
     {tasks.map((task,i) => <button key={i} aria-pressed={task.done}
       className="truncate text-left text-sm" onClick={() =>

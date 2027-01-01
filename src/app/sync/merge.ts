@@ -1,4 +1,4 @@
-import { defaults, taskId, type Day } from "../model";
+import { defaults, taskId, type Day, type Preferences } from "../model";
 import type { Records } from "./storage";
 import type { Plan, Transaction } from "../finance/ledger";
 import type { BodyReading } from "../measurements";
@@ -49,6 +49,9 @@ function mergeDay(base: Day | undefined, local: Day, remote: Day) {
   const initial = !base;
   const day = fields(base ?? { tasks: [], water: [], note: "", spent: 0 }, local, remote, initial);
   day.tasks = items(base?.tasks, local.tasks, remote.tasks, taskId, initial);
+  if(local.exceptions || remote.exceptions){
+    day.exceptions=fields(base?.exceptions,local.exceptions??{},remote.exceptions??{},initial);
+  }
   if (local.transactions || remote.transactions) {
     day.transactions = items(base?.transactions, local.transactions, remote.transactions, byId, initial);
     const adjustment = (d: Day) => Math.round((d.spent * 100 - expenses(d.transactions))*1e6)/1e6;
@@ -98,8 +101,13 @@ function mergeRecord(key: string, base: unknown, local: unknown, remote: unknown
     return items(base as Session[], local as Session[], remote as Session[], byId, !base);
   }
   if (key.startsWith("ordo:targets:")) return base ? local : remote;
-  const seed = key === "ordo:preferences" ? defaults : undefined;
-  return fields((base ?? seed) as object, local as object, remote as object, !base);
+  if(key==="ordo:preferences"){
+    const old=base as Preferences|undefined,a=local as Preferences,b=remote as Preferences;
+    const prefs=fields(old??defaults,a,b,!old);
+    if(a.schedule||b.schedule)prefs.schedule=fields(old?.schedule,a.schedule??{},b.schedule??{},!old);
+    return prefs;
+  }
+  return fields(base as object, local as object, remote as object, !base);
 }
 
 export function reconcile(base: Records, local: Records, remote: Records) {

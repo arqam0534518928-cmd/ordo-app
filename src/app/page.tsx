@@ -23,7 +23,9 @@ import { usePlanner } from "./usePlanner";
 import { useCardMotion, useDock, usePageMotion, type View } from "./motion";
 import Slot from "./Modules";
 import Panels, { type Panel } from "./Panels";
-import { clock, dateKey, parseTask, recordId, weekDates, type Day, type Task } from "./model";
+import { clock, counted, dateKey, parseTask, recordId, weekDates, type Day, type Task } from "./model";
+import { SessionEditor } from "./Recurring";
+import { revise } from "./recurrence";
 import "./dashboard.css";
 import "./polish.css";
 import "./themes.css";
@@ -68,6 +70,7 @@ export default function Home() {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [slot, setSlot] = useState(0);
   const [editingId, setEditingId] = useState<string>();
+  const [confirmSeries,setConfirmSeries]=useState(false);
   const [draftTime,setDraftTime]=useState("");
   const [options, setOptions] = useState(blank);
   const flight = useRef<TaskFlight | null>(null);
@@ -137,6 +140,7 @@ export default function Home() {
   const taskDate = week ? selected : displayDate;
   const activeTasks = days[dateKey(taskDate)].tasks;
   const index = activeTasks.findIndex(task => task.id === editingId);
+  const session=panel==="Edit task" && activeTasks[index]?.series ? activeTasks[index] : null;
   const change = (patch: Partial<Day>) => changeDay(displayDate, patch);
   function clearSamples(){
     try {
@@ -160,7 +164,7 @@ export default function Home() {
     if(command==="Log workout"){visit("Body","workouts");setQuick("Body");return;}
     visit(command);
   }
-  function editTask(i: number) { setEditingId(activeTasks[i].id); setPanel("Edit task"); }
+  function editTask(i: number,remove=false) { setConfirmSeries(remove);setEditingId(activeTasks[i].id); setPanel("Edit task"); }
   function addTask(time=""){setDraftTime(time);setPanel("Add task");}
   function widget(i:number) {
     return <Slot module={prefs.slots[i]} day={day} change={change} prefs={prefs}
@@ -170,7 +174,12 @@ export default function Home() {
   }
 
   return <main ref={root} className={`app relative isolate ${ready ? "ready":""} ${paused ? "still":""}`}
-    onClickCapture={e=>{if((e.target as Element).closest("dialog button, dialog summary, .glass-switch button, .muscle-chips span"))tick(true)}}>
+    onPointerOver={e=>{
+      if(e.pointerType!=="mouse")return;
+      const card=(e.target as Element).closest(".task-line[data-session],.scheduled[data-session]");
+      if(card && (!(e.relatedTarget instanceof Node)||!card.contains(e.relatedTarget)))tick(false);
+    }}
+    onClickCapture={e=>{if((e.target as Element).closest("dialog button, dialog summary, .glass-switch button, .muscle-chips span, [data-session] button"))tick(true)}}>
     <Volcano paused={paused} nature={nature}/>
     <UpdateCheck/>
     <CurrencyProvider currency={prefs.currency} select={currency=>configure({currency})}>
@@ -227,9 +236,9 @@ export default function Home() {
             <section className="card task-card">
               <div className="task-head flex items-center justify-between">
                 <h2>{name==="Today"?"Today’s Tasks":"Tasks"}</h2>
-                <p aria-live="polite"><b>{tasks.filter(t=>t.done).length}</b> of {tasks.length} done</p>
+                <p aria-live="polite"><b>{tasks.filter(t=>t.done).length}</b> of {tasks.filter(counted).length} done</p>
               </div>
-              <TaskList tasks={tasks} flight={flight} paused={paused || view!=="Today"} onChange={tasks=>change({tasks})} onEdit={editTask}
+              <TaskList key={dateKey(displayDate)} tasks={tasks} flight={flight} paused={paused || view!=="Today"} onChange={tasks=>change({tasks})} onEdit={editTask}
                 empty={<p className="flex h-full flex-col items-center justify-center text-zinc-400 text-sm gap-1 text-center"><span className="font-medium text-zinc-200">No tasks yet.</span> Type your day above to begin.</p>}/>
             </section>
           </div>
@@ -258,10 +267,22 @@ export default function Home() {
         }}/>}
       {week && <Week date={date} selected={selected} days={days} selectDate={selectDate} paused={paused}
         addTask={addTask} editTask={editTask} onChange={(tasks,target=selected)=>changeDay(target,{tasks})}
-        editSlot={(target,id)=>{selectDate(target);setEditingId(id);setPanel("Edit task");}}/>}
+        editSlot={(target,id,remove=false)=>{selectDate(target);setConfirmSeries(remove);setEditingId(id);setPanel("Edit task");}}/>}
       {memoryOnly && <p role="status" className="storage-warning">Storage is unavailable. Changes are temporary.</p>}
       {sampleError && <p role="alert" className="storage-warning">Could not remove examples. Check local storage.</p>}
-      {panel && (panel !== "Edit task" || index >= 0) && <Panels panel={panel} date={taskDate} day={day} prefs={prefs} change={change} configure={configure}
+      {session?<SessionEditor task={session} date={taskDate} confirmDelete={confirmSeries} close={()=>setPanel(null)} save={(task,scope)=>{
+        if(scope==="once"){
+          changeDay(taskDate,{tasks:activeTasks.map(t=>t.id===task.id?task:t)});
+          return;
+        }
+        const series=task.series!;
+        const exceptions={...days[dateKey(taskDate)].exceptions};
+        if(exceptions[series]){
+          exceptions[series]={done:task.done,skipped:task.skipped};
+          changeDay(taskDate,{exceptions});
+        }
+        configure({schedule:revise(prefs.schedule,taskDate,task,scope==="delete")});
+      }}/>:panel && (panel !== "Edit task" || index >= 0) && <Panels panel={panel} date={taskDate} day={day} prefs={prefs} change={change} configure={configure}
         paused={paused} slot={slot}
         task={panel === "Edit task" ? activeTasks[index] ?? blank : panel === "Add task" ? {...blank,time:draftTime} : options}
         onSave={task=>{

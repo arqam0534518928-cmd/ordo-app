@@ -1,9 +1,12 @@
 export const areas = ["Body", "Mind", "Work", "Finance"] as const;
 export type Area = typeof areas[number];
-export type Task = { id?: string; title: string; time: string; durationMinutes?: number; area: Area; done: boolean; workout?: boolean };
+export type Task = { id?: string; title: string; time: string; durationMinutes?: number; area: Area; done: boolean; workout?: boolean; series?:string; skipped?:boolean };
+export const counted=(task:Task)=>!task.skipped;
+export const toggleSkip=(task:Task)=>({...task,skipped:!task.skipped,done:false});
 export const defaultDuration = 30;
 export type Module = "Water" | "Workout" | "Notes" | "Budget" | "Sleep" | "Nutrition";
 export type Day = {
+  exceptions?:Record<string,import("./recurrence").Exception>;
   tasks: Task[]; water: number[]; note: string; spent: number; personalTasks?: boolean;
   transactions?: import("./finance/ledger").Transaction[];
   financialChecks?: Record<string, boolean>;
@@ -13,6 +16,7 @@ export type Day = {
   sleepMinutes?: number; recovery?: number; calories?: number; protein?: number;
 };
 export type Preferences = {
+  schedule?:Record<string,import("./recurrence").Change[]>;
   currency?: import("./finance/Currency").Currency;
   event?: {name:string;date:string;kind?:"Race"|"Weight Goal"|"Strength PR"|"Custom"};
   theme?: "volcano" | "nature";
@@ -88,6 +92,7 @@ export function loadDay(key: string, today = true) {
   return {...demo,water:[],sampleWater:0};
 }
 export function progress(tasks: Task[]) {
+  tasks=tasks.filter(counted);
   return tasks.length ? tasks.filter(t => t.done).length / tasks.length * 100 : 0;
 }
 export function clock(time: string) {

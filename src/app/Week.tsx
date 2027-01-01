@@ -4,7 +4,8 @@ import gsap from "gsap";
 import WorkoutTime from "./WorkoutTime";
 import { WorkoutPreview } from "./Anatomy";
 import TaskList from "./TaskList";
-import { dateKey, offsetDate, progress, weekDates, type Day, type Task } from "./model";
+import { counted, dateKey, offsetDate, progress, weekDates, type Day, type Task } from "./model";
+import { SessionLabel } from "./Recurring";
 import "./week.css";
 import { SampleBadge } from "./Samples";
 import { Hours, Month } from "./Calendar";
@@ -28,6 +29,15 @@ function useWeekMotion(key: string, monday:string, score: number, paused: boolea
   const previous = useRef(key);
   const first = useRef(true);
   const lastMode=useRef(mode);
+  useLayoutEffect(()=>{
+    if(paused||mode!=="Hours")return;
+    const cards=root.current!.querySelectorAll(".scheduled[data-session]");
+    if(!cards.length)return;
+    const ctx=gsap.context(()=>{
+      gsap.from(cards,{opacity:0,y:9,delay:.16,duration:.38,stagger:.055,ease:"power3.out",clearProps:"transform,opacity"});
+    },root);
+    return ()=>ctx.revert();
+  },[mode,monday,paused]);
   useLayoutEffect(()=>{
     const changed=lastMode.current!==mode;
     lastMode.current=mode;
@@ -108,8 +118,8 @@ function useWeekMotion(key: string, monday:string, score: number, paused: boolea
 type Props = {
   date: Date; selected: Date; days: Record<string, Day>; paused: boolean;
   selectDate: (date: Date,month?:boolean) => void; addTask: (time?:string) => void;
-  editTask: (index: number) => void; onChange: (tasks: Task[],target?:Date) => void;
-  editSlot:(target:Date,id:string)=>void;
+  editTask: (index: number,remove?:boolean) => void; onChange: (tasks: Task[],target?:Date) => void;
+  editSlot:(target:Date,id:string,remove?:boolean)=>void;
 };
 
 export default function Week({date, selected, days, paused, selectDate, addTask, editTask, onChange, editSlot}: Props) {
@@ -123,7 +133,7 @@ export default function Week({date, selected, days, paused, selectDate, addTask,
   const key = dateKey(selected);
   const today = dateKey(date);
   const tasks = days[key].tasks;
-  const all = dates.flatMap(d => days[dateKey(d)].tasks);
+  const all = dates.flatMap(d => days[dateKey(d)].tasks).filter(counted);
   const score = progress(all);
   const percent = Math.round(score);
   const root = useWeekMotion(key,dateKey(dates[0]),score,paused,mode);
@@ -161,7 +171,7 @@ export default function Week({date, selected, days, paused, selectDate, addTask,
         </div>
         <div className="week-pixels" aria-label="Daily completion">
           {dates.map((d,i)=>{
-            const list=days[dateKey(d)].tasks;
+            const list=days[dateKey(d)].tasks.filter(counted);
             const n=list.filter(t=>t.done).length;
             const label=longDay.format(d)+" · "+n+" of "+list.length+" done";
             return <button key={i} aria-label={label} title={label} aria-pressed={key===dateKey(d)}
@@ -187,13 +197,14 @@ export default function Week({date, selected, days, paused, selectDate, addTask,
         const entries = days[dayKey].tasks;
         const count = entries.filter(t=>t.done).length;
         const label = longDay.format(d);
-        const finished = entries.length > 0 && count === entries.length;
+        const total=entries.filter(counted).length;
+        const finished = total > 0 && count === total;
         const preview = entries.slice(0,3);
         const more = entries.length - preview.length;
         return <div className="day-slot" key={i}>
         <div className="week-day" data-today={dayKey===today} data-selected={key===dayKey} data-finished={finished}>
           <button className="day-select" aria-current={dayKey === today ? "date" : undefined}
-            aria-label={`${label}, ${count} of ${entries.length} done`} aria-pressed={key===dayKey}
+            aria-label={`${label}, ${count} of ${total} done`} aria-pressed={key===dayKey}
             aria-describedby={"preview-"+dayKey}
             onClick={()=>selectDate(d)}>
             <span className="day-name">{shortDay.format(d)}</span>
@@ -202,8 +213,8 @@ export default function Week({date, selected, days, paused, selectDate, addTask,
               {finished && <span className="day-completed"><Check size={13} strokeWidth={3}/>Completed</span>}
             </span>
             <span className="day-preview" id={"preview-"+dayKey}>
-              {preview.map((task,j)=><span className="preview-task" data-done={task.done} key={j} title={task.title}>
-                {task.done ? <Check size={12} strokeWidth={3}/> : <i/>}
+              {preview.map((task,j)=><span className="preview-task" data-session={task.series?task.area:undefined} data-skipped={task.skipped} data-done={task.done} key={j} title={task.title}>
+                {task.done ? <Check size={12} strokeWidth={3}/> : task.series?<SessionLabel task={task}/>:<i/>}
                 <span dir="auto">{task.title}</span>
               </span>)}
               {!entries.length && <span className="day-empty">No tasks</span>}
@@ -223,7 +234,7 @@ export default function Week({date, selected, days, paused, selectDate, addTask,
           <div className="task-head flex items-center justify-between">
             <div>
               <h2 id="agenda-title" aria-live="polite">{longDay.format(selected)}</h2>
-              <p><b>{tasks.filter(t=>t.done).length}</b> of {tasks.length} done</p>
+              <p><b>{tasks.filter(t=>t.done).length}</b> of {tasks.filter(counted).length} done</p>
             </div>
             <button className="primary" onClick={()=>addTask()}><Plus size={17} strokeWidth={2.4}/>Add task</button>
           </div>

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
+import { occurrences, exceptionsFor } from "./recurrence";
 import { writeRecord } from "./sync/storage";
 import { dateKey, defaults, loadDay, preferenceKey, read, recordId, weekDates, type Day, type Preferences } from "./model";
 
@@ -88,7 +89,10 @@ export function usePlanner() {
     const key = dateKey(target);
     const previous = days[key] ?? loadDay(key, false);
     const next = { ...previous, ...patch };
-    if (patch.tasks) next.tasks = patch.tasks.map(t => t.id ? t : {...t, id:recordId()});
+    if (patch.tasks) {
+      next.tasks = patch.tasks.filter(t=>!t.series).map(t => t.id ? t : {...t, id:recordId()});
+      if(patch.tasks.some(t=>t.series))next.exceptions=exceptionsFor(target,prefs.schedule,patch.tasks);
+    }
     if (patch.water) {
       const offset = patch.sampleWater === 0 ? previous.sampleWater ?? 0 : 0;
       next.waterIds = patch.water.map((ml,i) => previous.waterIds?.[i+offset] ??
@@ -103,5 +107,10 @@ export function usePlanner() {
     setPrefs(next);
     persist(preferenceKey, next);
   }
-  return { date, displayDate:browsing??date, browse, selected, selectDate, days, changeDay, prefs, configure, memoryOnly };
+  const planned=useMemo(()=>Object.fromEntries(Object.entries(days).map(([key,day])=>{
+    const [y,m,d]=key.split("-").map(Number);
+    const sessions=occurrences(new Date(y,m-1,d,12),prefs.schedule,day.exceptions);
+    return [key,sessions.length?{...day,tasks:[...sessions,...day.tasks]}:day];
+  })),[days,prefs.schedule]);
+  return { date, displayDate:browsing??date, browse, selected, selectDate, days:planned, changeDay, prefs, configure, memoryOnly };
 }

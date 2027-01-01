@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type HTMLAttributes, type PointerEvent } from "react";
 import gsap from "gsap";
 import { clock, defaultDuration, type Task } from "./model";
+import { SessionLabel } from "./Recurring";
 
 type Placement={start:number;lane:number;count:number};
 
@@ -106,11 +107,13 @@ export function ScheduleCard({task,placement,paused,edit,save,children,...drag}:
     width:"calc("+100/placement.count+"% - 4px)",
   }:undefined;
   return <article className="scheduled" data-done={task.done} data-resizing={resizing}
+    data-session={task.series?task.area:undefined} data-skipped={task.skipped}
     style={style} draggable={!resizing} {...drag}>
     {children}
     <button className="slot-edit" aria-label={"Edit "+task.title}
       title={task.title+" · "+clock(task.time)+" · "+duration(minutes)} onClick={edit}>
       <strong dir="auto">{task.title}</strong>
+      {task.series&&<SessionLabel task={task}/>}
       <span className="time-detail">{clock(task.time)} <small>{duration(minutes)}</small></span>
     </button>
     {placement && <div ref={grip} className="duration-grip" role="slider" tabIndex={0}

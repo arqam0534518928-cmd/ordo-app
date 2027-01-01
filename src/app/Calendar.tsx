@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { ScheduleCard, placeTasks } from "./ScheduleCard";
-import { clock, dateKey, offsetDate, recordId, type Day, type Task } from "./model";
+import { clock, counted, dateKey, offsetDate, recordId, toggleSkip, type Day, type Task } from "./model";
+import { SessionActions } from "./Recurring";
 
 const weekday=new Intl.DateTimeFormat("en-US",{weekday:"short"});
 const label=new Intl.DateTimeFormat("en-US",{weekday:"long",month:"short",day:"numeric"});
@@ -25,7 +26,7 @@ export function Month({days,selected,today,select}:CalendarProps & {today:string
       const d=offsetDate(first,i-leading);
       const key=dateKey(d);
       if(i<leading || i>=leading+length)return <span className="month-out" key={key}>{d.getDate()}</span>;
-      const tasks=days[key]?.tasks??[];
+      const tasks=days[key]?.tasks.filter(counted)??[];
       const done=tasks.filter(t=>t.done).length;
       const name=label.format(d)+", "+done+" of "+tasks.length+" done";
       return <button className="month-date" key={key} onClick={()=>select(d)} title={name} aria-label={name}
@@ -43,7 +44,7 @@ type HourProps=CalendarProps & {
   dates:Date[]; paused:boolean;
   change:(tasks:Task[],day:Date)=>void;
   add:(day:Date,time:string)=>void;
-  edit:(day:Date,id:string)=>void;
+  edit:(day:Date,id:string,remove?:boolean)=>void;
 };
 
 
@@ -70,7 +71,7 @@ export function Hours({dates,days,selected,select,paused,add,edit,change}:HourPr
   const grid=useRef<HTMLDivElement>(null);
   const monday=dateKey(dates[0]);
   const selectedKey=dateKey(selected);
-  const drag=useRef<{key:string;id:string}|null>(null);
+  const drag=useRef<{key:string;id:string;series?:string}|null>(null);
   const [hover,setHover]=useState("");
   const times=new Set(["",...Array.from({length:17},(_,i)=>String(i+7).padStart(2,"0"))]);
   const liveHour=String(now.getHours()).padStart(2,"0");
@@ -112,6 +113,7 @@ export function Hours({dates,days,selected,select,paused,add,edit,change}:HourPr
     const from=columns.find(col=>col.key===source.key);
     const task=from?.tasks.find(t=>t.id===source.id);
     if(!from || !task)return;
+    if(task.series && (!time||source.key!==dateKey(day)))return;
     const moved={...task,time};
     if(source.key===dateKey(day)){
       change(from.tasks.map(t=>t===task?moved:t),day);
@@ -145,18 +147,20 @@ export function Hours({dates,days,selected,select,paused,add,edit,change}:HourPr
             const entries=slots.get(hour)??[];
             const live=key===today && hour===liveHour;
             return <div key={key} className="hour-slot" data-today={key===today} data-over={hover===id}
-              onDragOver={e=>{if(drag.current){e.preventDefault();e.dataTransfer.dropEffect="move";setHover(id);}}}
+              onDragOver={e=>{if(drag.current && (!drag.current.series || (time&&key===drag.current.key))){e.preventDefault();e.dataTransfer.dropEffect="move";setHover(id);}}}
               onDrop={e=>{e.preventDefault();move(d,time);}}>
               {entries.sort((a,b)=>a.time.localeCompare(b.time)).map(task=>
                 <ScheduleCard key={task.id} task={task} paused={paused} placement={layout.get(task)}
                   save={durationMinutes=>change(tasks.map(t=>t===task?{...t,durationMinutes}:t),d)}
                   edit={()=>edit(d,task.id!)}
                   onDragStart={e=>{
-                    drag.current={key,id:task.id!};
+                    drag.current={key,id:task.id!,series:task.series};
                     e.dataTransfer.setData("text/plain",task.id!);
                     e.dataTransfer.effectAllowed="move";
                   }} onDragEnd={()=>{drag.current=null;setHover("");}}>
-                  <button className="slot-check" aria-pressed={task.done} aria-label={"Complete "+task.title}
+                  {task.series&&<SessionActions task={task} remove={()=>edit(d,task.id!,true)}
+                    change={()=>change(tasks.map(t=>t===task?toggleSkip(t):t),d)}/>}
+                  <button className="slot-check" disabled={task.skipped} aria-pressed={task.done} aria-label={"Complete "+task.title}
                     onClick={()=>change(tasks.map(t=>t===task?{...t,done:!t.done}:t),d)}>
                     {task.done && <Check size={13} strokeWidth={3}/>}
                   </button>

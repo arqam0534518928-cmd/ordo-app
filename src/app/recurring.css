@@ -1,0 +1,57 @@
+[data-session="Mind"] {--session:#87caff;--session-rgb:100 183 255}
+[data-session="Body"] {--session:var(--tone-light,#ffac61);--session-rgb:var(--accent-rgb,255 122 0)}
+.session-label {
+  display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:550;
+  letter-spacing:.01em;line-height:1.4;color:var(--session);
+}
+.session-label svg {color:inherit;filter:drop-shadow(0 0 5px rgb(var(--session-rgb)/.55))}
+.task-line[data-session],.hour-slot .scheduled[data-session] {
+  background:linear-gradient(115deg,rgb(var(--session-rgb)/.15),rgb(var(--session-rgb)/.035)),var(--grid-tile,#13141c99);
+  border:1px solid rgb(var(--session-rgb)/.23);border-radius:13px;
+  transition:rotate .25s,box-shadow .25s,filter .25s;
+}
+.task-line[data-session] {padding:0 9px;margin:5px 1px;min-height:57px;gap:5px}
+.task-line[data-session] .complete {gap:8px;font-size:clamp(13px,1vw,16px)}
+.task-line[data-session] .session-copy {display:grid;min-width:0;gap:2px}
+.task-line[data-session] .time {white-space:nowrap;font-size:13px;color:var(--session);font-weight:550}
+[data-session] :is(.check,.slot-check) {border-color:var(--session)}
+[data-session][data-skipped=true] {filter:saturate(.42) opacity(.62)}
+[data-session][data-skipped=true] button:disabled {opacity:1}
+.session-tools {display:flex;align-self:center;transition:opacity .2s}
+.session-tools button {
+  display:grid;place-items:center;align-self:center;border-radius:9px;color:var(--session);
+  width:30px;height:32px;flex:none;transition:background .2s,opacity .2s;
+}
+.session-skip:is(:hover,:focus-visible) {background:rgb(var(--session-rgb)/.18)}
+.session-tools .session-delete {color:#b9b9c0}
+.session-tools .session-delete:is(:hover,:focus-visible) {color:#ff9595;background:#ff54541c}
+.hour-slot .scheduled[data-session] {--edge-lit:rgb(var(--session-rgb)/.42)}
+.scheduled .session-tools {position:absolute;bottom:14px;right:4px;z-index:2}
+.scheduled .session-tools button {height:24px}
+.scheduled[data-session] .slot-edit .session-label {color:var(--session);font-size:10px}
+.scheduled[data-session] .slot-edit .time-detail {color:#eee}
+@container (height < 115px) or (width < 110px) {
+  .scheduled .session-tools {display:none}
+}
+@container (height < 78px) {
+  .scheduled .slot-edit .session-label {display:none}
+}
+.preview-task .session-label {width:13px;font-size:0;flex:none}
+.preview-task .session-label svg {color:var(--session)}
+.session-dialog .session-label {background:rgb(var(--session-rgb)/.11);border-radius:99px;padding:4px 9px;margin-bottom:7px}
+.session-actions {display:flex;justify-content:space-between}
+.session-actions button {display:flex;align-items:center;gap:6px;padding:7px;color:var(--session)}
+.session-actions button:last-child {color:#ff9595}
+@media(hover:hover) and (pointer:fine) {
+  [data-session]:not(:hover,:focus-within,[data-skipped=true])>.session-tools {opacity:0;pointer-events:none}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .app:not(.still) :is(.task-line,.scheduled)[data-session]:hover {
+    rotate:1 2 0 5deg;box-shadow:inset 0 1px #ffffff30,0 0 15px rgb(var(--session-rgb)/.18);
+  }
+}
+@media(max-width:480px){
+  .task-line[data-session] {padding-inline:6px;gap:2px}
+  .task-line[data-session] .time {font-size:12px}
+  .task-line[data-session] .complete {gap:5px}
+}
